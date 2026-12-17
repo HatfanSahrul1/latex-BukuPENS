@@ -1,257 +1,330 @@
 \chapter{KAJIAN PUSTAKA}
 
-Permasalahan utama dalam penelitian ini adalah pembentukan variasi struktur \emph{dungeon} secara prosedural dengan tetap mempertimbangkan batasan desain, validitas struktural, dan keterjangkauan ruangan. Selain itu, diperlukan pengujian konsistensi hasil generasi serta evaluasi kuantitatif untuk mengetahui karakteristik keluaran sistem. Bab ini membahas deskripsi permasalahan secara lebih mendalam, teori penunjang yang menjadi landasan pengembangan sistem, serta penelitian terkait yang digunakan sebagai dasar untuk menentukan pendekatan dan posisi penelitian.
-
 \section{DESKRIPSI PERMASALAHAN}
 
-Pembentukan \emph{dungeon} menggunakan pendekatan \emph{room-based generation} melibatkan dua aspek utama, yaitu struktur hubungan antar ruangan dan representasi geometris ruangan. Representasi graf dapat digunakan untuk mendefinisikan hubungan antar ruangan secara terpisah dari bentuk dan penempatan geometrisnya \citep{sfikasGeneralPurposeExpressiveAlgorithm2022}. Dalam penelitian ini, permasalahan difokuskan pada pembentukan struktur dungeon yang mencakup susunan ruangan, hubungan antar ruangan, serta alternatif jalur yang terbentuk dari hubungan tersebut.
+Permasalahan utama dalam proyek akhir ini terletak pada kebutuhan untuk memahami respons afektif pemain selama sesi permainan secara lebih terstruktur. Dalam proses \emph{playtesting}, pengembang biasanya memperoleh data dari observasi, wawancara, kuesioner, dan data \emph{gameplay} seperti skor, durasi bermain, jumlah kegagalan, atau jumlah percobaan. Data tersebut dapat membantu pengembang mengetahui perilaku pemain selama bermain, tetapi belum selalu mampu menjelaskan kondisi afektif yang muncul pada momen tertentu. \emph{Affective game computing} menjelaskan bahwa pengalaman afektif dalam permainan dapat dipahami melalui proses pemunculan respons, pengambilan data afektif, pendeteksian respons, dan pemanfaatan data tersebut dalam konteks \emph{game} \citep{yannakakisAffectiveGameComputing2023}.
 
-Salah satu tantangan dalam \emph{procedural dungeon generation} adalah menyediakan mekanisme pengendalian terhadap hasil generasi agar karakteristik dungeon sesuai dengan kebutuhan desain level \citep{lindenProceduralGenerationDungeons2014}. Dalam pembentukan struktur dungeon berbasis ruangan, setiap ruangan dapat memiliki karakteristik dan batasan koneksi yang berbeda. Pada struktur dungeon berlapis, pembentukan koneksi perlu mempertimbangkan jumlah ruangan pada setiap lapisan serta kapasitas koneksi yang tersedia. Apabila kapasitas koneksi pada suatu lapisan tidak mencukupi jumlah ruangan pada lapisan berikutnya, terdapat kemungkinan sebagian ruangan tidak memperoleh koneksi masuk. Kondisi tersebut menunjukkan bahwa pemilihan ruangan dan pembentukan koneksi perlu mempertimbangkan batasan struktural secara bersamaan.
+Data \emph{gameplay} dan \emph{game analytics} memiliki peran penting dalam evaluasi permainan karena dapat memberikan gambaran perilaku pemain secara kuantitatif. \emph{Game analytics} dapat digunakan untuk menganalisis perilaku pemain, segmentasi pemain, performa \emph{game}, serta aspek pengembangan \emph{game} lainnya \citep{suComprehensiveReviewClassification2021}. Namun, data \emph{gameplay} tetap memiliki keterbatasan karena hanya menunjukkan apa yang dilakukan pemain, bukan bagaimana pemain merasakan pengalaman tersebut. Sebagai contoh, pemain yang gagal menyelesaikan level dapat merasa tertantang, frustrasi, bingung, atau justru terhibur. Tanpa data afektif tambahan, pengembang hanya dapat melakukan interpretasi berdasarkan perilaku teknis pemain.
 
-Selain kesesuaian terhadap batasan desain, struktur dungeon yang dihasilkan perlu memenuhi kriteria keterjangkauan. Pada representasi graf berarah, keterjangkauan ruangan ditentukan berdasarkan keberadaan jalur dari simpul awal menuju simpul yang dituju dengan mengikuti arah koneksi. Suatu struktur dungeon dinyatakan memenuhi kriteria keterjangkauan apabila seluruh simpul dapat dicapai dari simpul awal. Namun, keterjangkauan secara struktural tidak secara langsung menunjukkan bahwa seluruh ruangan dapat diakses dalam kondisi permainan yang sebenarnya karena aksesibilitas juga dapat dipengaruhi oleh geometri ruangan, mekanisme pintu, dan aturan permainan. Oleh karena itu, validasi dalam penelitian ini difokuskan pada struktur graf yang dihasilkan.
+Salah satu cara untuk menangkap respons afektif pemain adalah melalui deteksi ekspresi wajah. \emph{Facial Expression Recognition} atau FER memungkinkan sistem mengenali ekspresi wajah seperti netral, senang, sedih, marah, takut, dan terkejut melalui citra wajah yang ditangkap kamera \citep{kopalidisAdvancesFacialExpression2024}. Dalam konteks proyek akhir ini, FER digunakan untuk mencatat ekspresi pemain selama sesi permainan berlangsung. Data ekspresi tersebut dapat disimpan dalam bentuk log berbasis \emph{timestamp} agar perubahan ekspresi pemain dapat dikaitkan dengan rentang waktu tertentu dalam \emph{gameplay}.
 
-Aspek lain yang perlu diperhatikan adalah konsistensi hasil generasi. Penggunaan mekanisme pengacakan memungkinkan sistem menghasilkan konfigurasi dungeon yang berbeda. Meskipun demikian, hasil generasi perlu dapat direproduksi ketika menggunakan \emph{seed}, konfigurasi, dan kondisi generasi yang sama. Reproduksibilitas diperlukan agar suatu keluaran dapat diperiksa kembali serta mendukung pelaksanaan pengujian sistem secara konsisten. Perbedaan \emph{seed} tidak selalu menghasilkan struktur yang berbeda karena beberapa kombinasi masukan dapat menghasilkan keluaran yang identik.
+Meskipun demikian, ekspresi wajah tidak selalu dapat berdiri sendiri sebagai satu-satunya sumber interpretasi. Ekspresi yang sama dapat memiliki makna berbeda tergantung pada konteks permainan dan reaksi verbal pemain. Ekspresi netral dapat menunjukkan fokus, kebingungan, atau kurangnya ketertarikan. Ekspresi terkejut dapat menunjukkan ketakutan, ketertarikan, atau respons positif terhadap kejutan dalam \emph{game}. Selain itu, penelitian FER juga menunjukkan adanya tantangan teknis seperti variasi pencahayaan, pose kepala, resolusi citra, dan perbedaan karakteristik wajah pengguna \citep{kopalidisAdvancesFacialExpression2024}.
 
-Permasalahan selanjutnya berkaitan dengan pengukuran variasi hasil generasi. Perbedaan struktur antar dungeon belum cukup untuk menjelaskan karakteristik keragaman keluaran generator. Analisis terhadap distribusi konten berdasarkan metrik tertentu dapat digunakan untuk mengidentifikasi kecenderungan hasil generasi dan karakteristik konten yang dihasilkan oleh suatu generator \citep{smithAnalyzingExpressiveRange2010}. Interpretasi terhadap variasi keluaran tersebut bergantung pada kesesuaian metrik yang digunakan dengan karakteristik konten yang dianalisis \citep{bazzazLevelGenerationConstrained2025}. Oleh karena itu, evaluasi generator dungeon memerlukan metrik yang relevan terhadap karakteristik struktur graf dan komposisi ruangan yang dihasilkan.
+Untuk mengurangi keterbatasan interpretasi dari ekspresi wajah, \emph{voice} pemain digunakan sebagai sumber data pendukung. \emph{Voice} dapat memuat komentar spontan pemain selama bermain, seperti keluhan, rasa puas, kebingungan, atau reaksi terhadap momen tertentu. \emph{Voice} tersebut diproses menggunakan \emph{Speech-to-Text} agar ucapan pemain dapat diubah menjadi teks \citep{radfordRobustSpeechRecognition2023}. Dalam konteks Bahasa Indonesia, penggunaan \emph{Speech-to-Text} seperti Whisper juga relevan karena telah diteliti untuk meningkatkan transkripsi \emph{voice} berbahasa Indonesia melalui pendekatan \emph{hybrid cloud} dan \emph{multi-engine} \citep{fathonyOptimisasiWhisperSpeechtoText2025}.
 
-Berdasarkan permasalahan tersebut, penelitian ini memerlukan pendekatan generasi yang mampu mengendalikan pembentukan struktur dan koneksi antar ruangan berdasarkan batasan desain, disertai mekanisme validasi keterjangkauan serta reproduksibilitas hasil generasi. Evaluasi terhadap sistem dilakukan melalui pengujian teknis dan analisis kuantitatif untuk mengetahui validitas, konsistensi, serta karakteristik variasi struktur dungeon yang dihasilkan.
+Transkrip ucapan pemain kemudian dapat dianalisis menggunakan analisis sentimen. Analisis sentimen digunakan untuk mengidentifikasi kecenderungan respons verbal pemain, misalnya positif, negatif, atau netral. Penelitian mengenai \emph{sentiment analysis} dan \emph{emotion recognition} dari \emph{speech} menunjukkan bahwa data ucapan dapat digunakan untuk mendukung pengenalan respons emosional pengguna \citep{atmajaSentimentAnalysisEmotion2022}. Penelitian berbahasa Indonesia juga menunjukkan bahwa hasil transkripsi \emph{voice} dapat digunakan sebagai dasar analisis sentimen, sehingga pendekatan ini sesuai dengan kebutuhan sistem yang mengolah komentar pemain setelah sesi permainan \citep{suhendarAnalisisSentimenHasil2025}.
+
+Berdasarkan permasalahan tersebut, sistem yang dikembangkan membutuhkan pendekatan yang menggabungkan lebih dari satu jenis data. Ekspresi wajah memberikan informasi visual, sedangkan \emph{voice} yang diubah menjadi teks memberikan informasi verbal. Penggabungan keduanya dapat disebut sebagai multimodal \emph{pipeline} karena sistem memanfaatkan lebih dari satu modalitas data dan memprosesnya melalui modul yang berbeda \citep{lianSurveyDeepLearningBased2023}. Pendekatan ini tidak menggunakan satu model multimodal \emph{end-to-end}, melainkan menggunakan pemrosesan terpisah dan menggabungkan hasilnya pada tahap akhir melalui sinkronisasi \emph{timestamp}. Dalam kajian multimodal \emph{fusion}, pendekatan seperti ini dapat dikaitkan dengan \emph{late fusion} karena setiap modalitas diproses terlebih dahulu sebelum hasilnya digabungkan pada tahap analisis \citep{jiaoComprehensiveSurveyDeep2024}.
+
+Tabel~\ref{tab:perbandingan-pendekatan-evaluasi-respons-pemain} menunjukkan perbandingan antara pendekatan evaluasi \emph{playtesting} konvensional, pendekatan unimodal, dan pendekatan yang diusulkan pada proyek akhir ini.
+
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Perbandingan Pendekatan Evaluasi Respons Pemain}
+  \label{tab:perbandingan-pendekatan-evaluasi-respons-pemain}
+  \begin{tabularx}{\linewidth}{|Y{0.70}|Y{1.06}|Y{0.98}|Y{1.26}|}
+    \hline
+    \textbf{Aspek} &
+    \textbf{Evaluasi Konvensional} &
+    \textbf{Pendekatan Unimodal} &
+    \textbf{Pendekatan yang Diusulkan} \\
+    \hline
+    Sumber data &
+    Kuesioner, wawancara, observasi, \emph{gameplay} metrics &
+    Satu jenis data, misalnya ekspresi wajah saja &
+    Ekspresi wajah, \emph{voice}, transkrip, dan sentimen \\
+    \hline
+    Waktu analisis &
+    Setelah sesi bermain &
+    Selama atau setelah sesi bermain &
+    Setelah sesi bermain berbasis \emph{timestamp} \\
+    \hline
+    Kelebihan &
+    Mudah dilakukan dan langsung dipahami &
+    Lebih objektif dibanding observasi manual &
+    Lebih kontekstual karena menggabungkan visual dan verbal \\
+    \hline
+    Keterbatasan &
+    Rentan bias ingatan dan subjektivitas &
+    Interpretasi respons masih terbatas &
+    Membutuhkan sinkronisasi data dan kualitas input yang baik \\
+    \hline
+    \emph{Output} &
+    Catatan evaluasi atau jawaban responden &
+    Label emosi atau skor model &
+    Log JSON dan laporan naratif menggunakan LLM \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-skema-alur-permasalahan-evaluasi-respons.png}
+  \caption{Skema Alur Permasalahan Evaluasi Respons Afektif Pemain}
+  \label{fig:skema-alur-permasalahan-evaluasi-respons}
+\end{figure}
+
+Gambar~\ref{fig:skema-alur-permasalahan-evaluasi-respons} dapat menggambarkan alur permasalahan, mulai dari sesi \emph{gameplay}, munculnya respons pemain, keterbatasan evaluasi manual, kebutuhan pencatatan ekspresi dan \emph{voice}, sinkronisasi \emph{timestamp}, hingga penyajian laporan naratif menggunakan LLM. Skema ini bertujuan untuk memperjelas bahwa permasalahan utama bukan hanya mendeteksi ekspresi atau mentranskrip \emph{voice}, tetapi bagaimana data tersebut dapat digabungkan dan disajikan menjadi informasi evaluatif yang mudah digunakan oleh pengembang \emph{game}.
 
 \section{TEORI PENUNJANG}
 
-Subbab ini menguraikan teori dan konsep yang menjadi landasan dalam perancangan, pengembangan, serta evaluasi sistem pada penelitian ini. Teori yang dibahas mencakup konsep generasi konten secara prosedural, pembentukan dungeon berbasis ruangan, representasi dan penelusuran graf, metode evaluasi hasil generasi, serta teknologi pendukung yang relevan dengan penelitian.
+Pada penelitian ini digunakan beberapa teori yang mendukung pengembangan sistem analitik respons afektif pemain. Teori-teori tersebut digunakan sebagai dasar untuk merancang sistem yang menggabungkan deteksi ekspresi wajah, \emph{Speech-to-Text}, analisis sentimen, sinkronisasi \emph{timestamp}, dan LLM sebagai penyusun laporan naratif.
 
-\subsection{Procedural Content Generation (PCG)}
+\subsection{Affective Game Computing}
 
-\emph{Procedural Content Generation (PCG)} merupakan proses pembentukan konten game secara otomatis menggunakan algoritma. Pendekatan ini telah digunakan dalam pengembangan game sejak dekade 1980-an, terutama pada game bergenre \emph{roguelike} seperti \emph{Rogue (1980).} Penggunaan PCG memungkinkan pembentukan variasi konten secara otomatis serta berpotensi mengurangi kebutuhan pekerjaan manual dalam pengembangan \emph{game} \citep{malekiProceduralContentGeneration2024}\emph{.} Konten yang dapat dihasilkan melalui PCG mencakup berbagai aspek permainan, seperti lingkungan, peta, level, aset visual, mekanisme permainan, dan audio. Pendekatan algoritmis yang digunakan dalam PCG dapat berbeda sesuai dengan jenis konten dan karakteristik keluaran yang ingin dihasilkan \citep{malekiProceduralContentGeneration2024}\emph{.}
+\emph{Affective game computing} merupakan bidang kajian yang membahas penerapan prinsip, metode, dan alat \emph{affective computing} dalam konteks \emph{game}. Bidang ini menempatkan emosi pemain sebagai aspek penting yang dapat dipicu, ditangkap, dideteksi, dan dimanfaatkan untuk memahami pengalaman bermain. Kajian \emph{affective game computing} menjelaskan adanya empat fase utama, yaitu \emph{game affect elicitation}, \emph{game affect sensing}, \emph{game affect detection}, dan \emph{game affect adaptation} \citep{yannakakisAffectiveGameComputing2023}.
 
-Berdasarkan waktu pelaksanaannya, PCG dapat dibedakan menjadi \emph{online generation} dan \emph{offline generation}. \emph{Online generation} merupakan proses pembentukan konten yang dilakukan ketika game sedang berjalan, sedangkan \emph{offline generation} merupakan proses pembentukan konten yang dilakukan sebelum permainan dijalankan. Perbedaan tersebut berkaitan dengan waktu pelaksanaan proses generasi dan kebutuhan penggunaan konten dalam permainan \citep{shakerProceduralContentGeneration2016}. Dari sisi pendekatan algoritmis, PCG mencakup berbagai metode, antara lain metode konstruktif (\emph{constructive methods}), metode berbasis pencarian (\emph{search-based methods}), metode berbasis penyelesaian batasan (\emph{solver-based methods}), serta metode berbasis pembelajaran mesin (\emph{machine learning-based methods}). Pendekatan-pendekatan tersebut memiliki karakteristik yang berbeda dalam proses pembentukan konten dan dapat dikombinasikan sesuai dengan kebutuhan generasi \citep{malekiProceduralContentGeneration2024}, \citep{shakerProceduralContentGeneration2016}
+Dalam proyek akhir ini, \emph{affective game computing} digunakan sebagai landasan untuk memahami mengapa respons afektif pemain perlu dicatat selama sesi permainan. Sistem yang dikembangkan tidak berfokus pada adaptasi \emph{gameplay} secara \emph{real-time}, tetapi pada analisis pasca-bermain. Dengan demikian, proses yang paling relevan adalah pengambilan data afektif, pendeteksian respons, dan penyajian hasil analisis setelah sesi permainan selesai.
 
-Metode konstruktif membentuk konten secara langsung melalui serangkaian aturan atau prosedur algoritmis. Berbeda dengan pendekatan berbasis pencarian yang mengevaluasi sejumlah kandidat keluaran, metode konstruktif menghasilkan satu keluaran dalam setiap proses generasi tanpa melakukan pencarian berulang terhadap kandidat konten. Metode konstruktif dapat diterapkan dalam pembentukan dungeon dan level menggunakan berbagai teknik, seperti \emph{Binary Space Partitioning}, \emph{Cellular Automata}, dan metode berbasis agen \citep{shakerProceduralContentGeneration2016}.
+\subsection{\emph{Game Analytics} dan Evaluasi Pengalaman Pemain}
 
-\subsubsection{\textbf{Pseudorandom Number Generator (PRNG)}}
+\emph{Game analytics} merupakan proses pengumpulan dan analisis data yang berhubungan dengan perilaku pemain, performa \emph{game}, serta proses pengembangan \emph{game}. \emph{Game analytics} dapat digunakan untuk memahami perilaku pemain, mengevaluasi \emph{gameplay}, memperbaiki desain, dan mendukung pengambilan keputusan dalam pengembangan \emph{game} \citep{suComprehensiveReviewClassification2021}. Data yang digunakan biasanya berupa \emph{gameplay metrics}, seperti durasi bermain, jumlah interaksi, progres pemain, tingkat kegagalan, dan pola penggunaan fitur.
 
-\emph{Pseudorandom Number Generator} (PRNG) merupakan algoritma deterministik yang menghasilkan urutan bilangan dengan karakteristik yang menyerupai bilangan acak. PRNG memiliki keadaan internal (\emph{internal state}) yang berubah melalui fungsi transisi tertentu untuk menghasilkan urutan bilangan pseudoacak. Keadaan awal generator ditentukan melalui suatu nilai yang disebut \emph{seed} \citep{lecuyerRandomNumberGeneration1998}.
+Meskipun \emph{game analytics} dapat memberikan data perilaku yang objektif, pendekatan ini masih perlu dilengkapi dengan data afektif apabila pengembang ingin memahami respons emosional pemain. Data \emph{gameplay} dapat menunjukkan bahwa pemain gagal pada level tertentu, tetapi belum tentu menunjukkan apakah kegagalan tersebut membuat pemain merasa tertantang atau frustrasi. Oleh karena itu, proyek akhir ini memanfaatkan data ekspresi wajah dan \emph{voice} sebagai pelengkap untuk memperkaya proses evaluasi pengalaman pemain.
 
-Penggunaan \emph{seed} yang sama pada algoritma PRNG dengan kondisi awal yang sama akan menghasilkan urutan bilangan pseudoacak yang identik. Sebaliknya, penggunaan \emph{seed} yang berbeda memungkinkan pembentukan urutan bilangan pseudoacak yang berbeda. Sifat deterministik tersebut memungkinkan proses pengacakan direproduksi dengan menginisialisasi kembali keadaan generator \citep{lecuyerRandomNumberGeneration1998}. Dalam konteks \emph{Procedural Content Generation}, karakteristik tersebut memungkinkan reproduksi konten yang dihasilkan melalui proses pengacakan selama algoritma, parameter, dan kondisi generasi lainnya tetap sama.
+\subsection{Facial Expression Recognition}
 
-\begin{figure}[H]
-  \centering
-  \colorbox{black!85}{\includegraphics[width=9.9cm]{assets/gambar/ilustrasi-prng.png}}
-  \caption{Ilustrasi Pseudorandom}
-  \label{fig:prng}
-\end{figure}
+\emph{Facial Expression Recognition} merupakan proses pengenalan ekspresi wajah manusia menggunakan teknik \emph{computer vision} dan \emph{machine learning}. FER bertujuan untuk mengklasifikasikan ekspresi wajah ke dalam beberapa kategori emosi, seperti senang, sedih, marah, takut, terkejut, jijik, dan netral. Dalam sistem modern, FER banyak dikembangkan menggunakan \emph{deep learning} karena mampu melakukan ekstraksi fitur visual secara otomatis \citep{kopalidisAdvancesFacialExpression2024}.
 
-\subsubsection{Weighted Random Selection}
+Dalam penelitian ini, FER digunakan untuk mencatat ekspresi wajah pemain selama sesi \emph{gameplay} berlangsung. Model deteksi ekspresi akan menerima input berupa frame wajah pemain dan menghasilkan label emosi beserta \emph{timestamp}. Penelitian di Indonesia juga menunjukkan bahwa CNN dapat digunakan untuk klasifikasi ekspresi wajah dengan arsitektur yang relatif sederhana dan efisien pada dataset kecil \citep{akbarKlasifikasiEkspresiWajah2024}. Penelitian lain mengenai deteksi emosi dari ekspresi wajah juga menunjukkan bahwa deep learning dapat digunakan untuk mengenali emosi seseorang berdasarkan pola visual pada wajah \citep{edyDeteksiEmosiDari2024}.
 
-\emph{Weighted Random Selection} merupakan metode pemilihan elemen secara acak berdasarkan bobot relatif yang diberikan kepada setiap elemen. Berbeda dengan pemilihan acak seragam yang memberikan peluang sama kepada seluruh elemen, pemilihan berbobot memungkinkan setiap elemen memiliki probabilitas pemilihan yang berbeda. Elemen dengan bobot yang lebih besar memiliki peluang pemilihan yang lebih besar, sedangkan elemen dengan bobot nol tidak memiliki peluang untuk terpilih \citep{RandomNumberGeneration}.
-Probabilitas pemilihan suatu elemen ditentukan melalui normalisasi bobot elemen terhadap jumlah seluruh bobot yang tersedia. Apabila setiap elemen memiliki bobot nonnegatif dan jumlah seluruh bobot lebih besar dari nol, probabilitas pemilihan elemen dapat dihitung menggunakan Persamaan.
+Tantangan utama FER terletak pada kualitas input dan variasi kondisi pengguna. Hasil deteksi dapat dipengaruhi oleh pencahayaan, posisi wajah, resolusi kamera, \emph{occlusion}, dan perbedaan karakteristik wajah pengguna \citep{kopalidisAdvancesFacialExpression2024}. Oleh karena itu, pada proyek akhir ini pengujian dilakukan dalam kondisi yang cukup terkontrol, seperti pencahayaan stabil dan posisi kamera yang mengarah ke wajah pemain.
 
-\begin{equation}
-  P(i) = \frac{w_i}{\sum_{j=1}^{n} w_j}
-  \label{eq:weighted-selection}
-\end{equation}
-Berdasarkan Persamaan~\eqref{eq:weighted-selection}, probabilitas pemilihan ditentukan oleh proporsi bobot suatu elemen terhadap jumlah seluruh bobot. Sebagai contoh, apabila terdapat tiga elemen dengan bobot masing-masing 5, 3, dan 2, probabilitas pemilihan setiap elemen secara berturut-turut adalah 50\%, 30\%, dan 20\%. Dalam generasi konten secara prosedural, metode ini memungkinkan pengendalian peluang pemilihan elemen tanpa menghilangkan mekanisme pengacakan dalam proses generasi.
+\subsection{\emph{Speech-to-Text}}
 
-\begin{table}[H]
-  \centering
-  \small\singlespacing
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.2}
-  \begin{adjustwidth*}{-1.8cm}{-1.8cm}
-  \begin{tabularx}{\linewidth}{|Z{.70}|Z{1.01}|Z{1.14}|Z{1.15}|}
-    \hline
-    \rowcolor[HTML]{FFC000}
-    \textbf{Kategori} &
-    \textbf{Contoh Metode} &
-    \textbf{Kelebihan} &
-    \textbf{Keterbasan} \\
-    \hline
-    Search-Based &
-    Genetic Algorithm, Evolutionary Algorithm, Monte Carlo Tree Search &
-    Memungkinkan pencarian dan optimasi konten berdasarkan fungsi evaluasi atau kriteria desain tertentu. &
-    Memerlukan fungsi evaluasi dan proses pencarian terhadap kandidat keluaran. \\
-    \hline
-    Solver-Based &
-    Generative Adversarial Network (GAN), Reinforcement Learning (RL) &
-    Memungkinkan kebutuhan dan batasan konten dinyatakan secara eksplisit. &
-    Memerlukan formulasi batasan yang sesuai dan proses penyelesaian batasan. \\
-    \hline
-    \rowcolor[HTML]{DAE9F7}
-    \textbf{Constructive *} &
-    Binary Space Partitioning, Cellular Automata, agent-based generation &
-    Konten dibentuk secara langsung berdasarkan aturan algoritmis. &
-    Karakteristik keluaran bergantung pada aturan generasi yang ditentukan. \\
-    \hline
-    Machine Learning-Based &
-    GAN, VAE, Reinforcement Learning, LLM &
-    Memungkinkan pemanfaatan pola yang dipelajari dari data atau interaksi. &
-    Memerlukan data, model, atau proses pembelajaran yang sesuai dengan pendekatan yang digunakan. \\
-    \hline
-    Hybrid Methods &
-    Penggabungan metode konstruktif, pencarian, atau pembelajaran mesin &
-    Memungkinkan kombinasi karakteristik beberapa metode. &
-    Memerlukan integrasi beberapa mekanisme generasi. \\
-    \hline
-  \end{tabularx}
-  \end{adjustwidth*}
-  \caption{Perbandingan Pendekatan Algoritmis Procedural Content Generation}
-  \label{tab:pendekatan-pcg}
-\end{table}
+\emph{Speech-to-Text} merupakan proses mengubah sinyal suara menjadi teks. Teknologi ini termasuk dalam \emph{Automatic Speech Recognition} atau ASR. Dalam proyek akhir ini, \emph{Speech-to-Text} digunakan untuk mengubah \emph{voice} pemain selama sesi permainan menjadi transkrip teks. Transkrip tersebut kemudian digunakan sebagai data verbal untuk mendukung interpretasi hasil deteksi ekspresi wajah.
 
-\subsection{Room-Based Dungeon Generation}
+Salah satu model \emph{Speech-to-Text} yang relevan adalah Whisper, yaitu model pengenalan suara yang dilatih pada data \emph{voice} multilingual dan multitask dalam skala besar \citep{radfordRobustSpeechRecognition2023}. Whisper dapat digunakan untuk mentranskrip ucapan dalam berbagai bahasa, termasuk Bahasa Indonesia, meskipun kualitas hasil transkripsi tetap dipengaruhi oleh kondisi \emph{voice}, aksen, noise, dan kejelasan ucapan. Penelitian di Indonesia mengenai optimisasi Whisper untuk Bahasa Indonesia menunjukkan bahwa pengenalan suara berbahasa Indonesia masih memiliki tantangan, terutama pada nilai \emph{Word Error Rate} ketika model digunakan tanpa penyesuaian \citep{fathonyOptimisasiWhisperSpeechtoText2025}.
 
-\emph{Room-based dungeon generation} merupakan pendekatan pembentukan dungeon dengan menjadikan ruangan sebagai unit penyusun utama suatu level. Dungeon terdiri atas sekumpulan ruangan yang dihubungkan melalui pintu atau jalur penghubung. Hubungan antarruangan tersebut dapat direpresentasikan menggunakan struktur graf, dengan ruangan sebagai simpul (\emph{node}) dan koneksi antarruangan sebagai sisi (\emph{edge}) \citep{sfikasGeneralPurposeExpressiveAlgorithm2022}, \citep{ansharProgressiveContentGeneration2023}.
+Dalam sistem yang dikembangkan, \emph{voice} pemain dipotong menjadi segmen berdasarkan waktu tertentu. Setiap hasil transkripsi disimpan dengan \emph{timestamp} agar dapat disinkronkan dengan log ekspresi wajah. Dengan cara ini, komentar pemain pada rentang waktu tertentu dapat dikaitkan dengan ekspresi yang muncul pada waktu yang sama.
 
-Dalam pembentukan lingkungan berbasis ruangan, representasi level dapat dibedakan menjadi dua aspek, yaitu topologi dan geometri. Topologi mendeskripsikan hubungan dan konektivitas antarruangan, sedangkan geometri mendeskripsikan bentuk, ukuran, serta penempatan fisik ruangan dalam lingkungan permainan. Pemisahan kedua aspek tersebut memungkinkan struktur hubungan antarruangan direpresentasikan secara abstrak sebelum direalisasikan menjadi bentuk geometris suatu level \citep{sfikasGeneralPurposeExpressiveAlgorithm2022}. Pendekatan berbasis ruangan juga dapat memanfaatkan kumpulan templat ruangan (\emph{room templates}) sebagai komponen modular dalam pembentukan level. Templat ruangan dapat memuat karakteristik geometris, informasi semantik, dan aturan penempatan yang digunakan dalam proses penyusunan level. Penggunaan komponen modular memungkinkan suatu templat digunakan kembali dalam pembentukan konfigurasi level yang berbeda \citep{xuDatabaseDrivenFramework3D2025}.
+\subsection{Analisis Sentimen}
 
-Selain karakteristik geometris, ruangan dapat dibedakan berdasarkan fungsi yang dimilikinya dalam permainan. Sebagai contoh, pada game \emph{Slay the Spire}, lokasi permainan memiliki beberapa fungsi, seperti pertempuran, perdagangan, pemberian hadiah, dan pemulihan kondisi karakter. Hubungan antarlokasi tersebut dapat direpresentasikan dalam bentuk graf yang memungkinkan identifikasi alternatif jalur dari titik awal menuju titik tujuan \citep{bazzazAnalysisUncertaintyProcedural2025}. Dengan demikian, representasi berbasis ruangan memungkinkan pembentukan struktur dungeon ditinjau berdasarkan hubungan antarruangan dan karakteristik masing-masing ruangan. Representasi graf memberikan abstraksi terhadap struktur tersebut sehingga karakteristik topologi dapat dianalisis secara terpisah dari detail geometris lingkungan permainan \citep{bazzazAnalysisUncertaintyProcedural2025}, \citep{sfikasGeneralPurposeExpressiveAlgorithm2022}.
+Analisis sentimen merupakan proses mengidentifikasi kecenderungan opini atau respons dalam teks. Hasil analisis sentimen biasanya diklasifikasikan ke dalam kategori positif, negatif, atau netral. Dalam proyek akhir ini, analisis sentimen digunakan untuk membaca kecenderungan respons verbal pemain berdasarkan transkrip hasil \emph{Speech-to-Text}.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=8.1cm]{assets/gambar/spesifikasi-desain.png}
-  \caption{Spesifikasi Desain serta tiga lapisan informasi (L1, L2, L3) pada Implementasi Desain yang dapat diterapkan}
-  \label{fig:spesifikasi-desain}
-\end{figure}
+Penelitian mengenai \emph{sentiment analysis} dan \emph{emotion recognition from speech} menunjukkan bahwa data ucapan dapat digunakan untuk mendukung pengenalan respons emosional pengguna \citep{atmajaSentimentAnalysisEmotion2022}. Dalam perkembangan terbaru, analisis sentimen berbasis \emph{deep learning} juga banyak digunakan karena mampu menangkap konteks kalimat dan pola bahasa yang lebih kompleks dibandingkan pendekatan berbasis aturan sederhana \citep{islamChallengesFutureDeep2024}. Pada teks Bahasa Indonesia, model berbasis IndoBERT telah digunakan untuk menganalisis opini publik dalam berbagai konteks \citep{sumarthaImplementasiIndoBERTUntuk2025}. Penelitian lain juga menunjukkan bahwa IndoBERT dapat digunakan untuk menganalisis sentimen \emph{tweet} menjelang Pemilu 2024 di Indonesia \citep{yuliantiSentimentAnalysisTweets2023}.
 
-\subsection{Teori Graf}
+Pada penelitian ini, analisis sentimen berfungsi sebagai pendukung interpretasi hasil ekspresi wajah. Jika ekspresi wajah menunjukkan marah dan transkrip ucapan pemain menunjukkan sentimen negatif, maka sistem dapat menandai momen tersebut sebagai kemungkinan bagian \emph{gameplay} yang menimbulkan frustrasi. Sebaliknya, jika ekspresi terkejut muncul bersamaan dengan komentar positif, maka momen tersebut dapat diinterpretasikan sebagai kejutan yang diterima dengan baik oleh pemain.
 
-Graf dinyatakan sebagai pasangan \(G = (V, E)\), dengan V sebagai himpunan simpul (\emph{vertices}) dan E sebagai himpunan sisi (\emph{edges}). Pada graf berarah (\emph{directed graph} atau \emph{digraph}), sisi (u, v) menunjukkan hubungan dari simpul u menuju simpul v, sehingga \(E \subseteq V \times V\). Pada graf tak berarah (\emph{undirected graph}), sisi merupakan pasangan simpul tanpa urutan dan tidak menetapkan arah hubungan \citep{cormenIntroductionAlgorithms2009}. Derajat masuk (\emph{in-degree}) menyatakan jumlah sisi yang menuju suatu simpul, sedangkan derajat keluar (\emph{out-degree}) menyatakan jumlah sisi yang meninggalkannya \citep{robertsedgewickDirectedGraphs2020}. Untuk graf berarah tanpa sisi paralel, definisi tersebut dapat dituliskan sebagai Persamaan~\eqref{eq:derajat-simpul}.
+\subsection{Multimodal \emph{Pipeline} dan \emph{Late Fusion}}
 
-\begin{equation}
-  \begin{aligned}
-    d^{-}(v) &= \lvert\{u \in V \mid (u,v) \in E\}\rvert, \\
-    d^{+}(v) &= \lvert\{w \in V \mid (v,w) \in E\}\rvert.
-  \end{aligned}
-  \label{eq:derajat-simpul}
-\end{equation}
+Multimodal \emph{pipeline} merupakan pendekatan yang memanfaatkan lebih dari satu jenis data atau modalitas untuk menyelesaikan suatu masalah. Modalitas yang umum digunakan dalam pengenalan emosi meliputi wajah, suara, teks, EEG, gestur, dan data fisiologis. Kajian multimodal \emph{emotion recognition} menunjukkan bahwa penggabungan speech, text, dan face dapat memberikan pemahaman emosi yang lebih kaya dibandingkan hanya menggunakan satu modalitas \citep{lianSurveyDeepLearningBased2023}.
 
-Pada Persamaan~\eqref{eq:derajat-simpul}, \(d^{-}(v)\) dan \(d^{+}(v)\) masing-masing merupakan derajat masuk dan derajat keluar simpul v, sedangkan \(\lvert\cdot\rvert\) menyatakan banyaknya anggota himpunan. Dengan demikian, \(d^{+}(v) > 1\) menunjukkan adanya beberapa pilihan penerus langsung, sementara \(d^{-}(v) > 1\) menunjukkan adanya beberapa pendahulu langsung.
+Dalam proyek akhir ini, sistem tidak mengembangkan satu model multimodal \emph{end-to-end}. Setiap data diproses oleh model yang berbeda. Data wajah diproses oleh model deteksi ekspresi, data \emph{voice} diproses oleh model \emph{Speech-to-Text}, dan transkrip \emph{voice} dianalisis menggunakan analisis sentimen. Hasil dari setiap modul kemudian digabung pada tahap akhir berdasarkan \emph{timestamp}. Pendekatan ini sejalan dengan konsep \emph{late fusion}, yaitu penggabungan hasil keputusan atau output dari masing-masing modalitas setelah setiap modalitas diproses secara terpisah \citep{jiaoComprehensiveSurveyDeep2024}.
 
-Jalur sederhana berarah dapat dinyatakan sebagai urutan \(p = (v_0, v_1, \ldots, v_k)\), dengan simpul-simpul yang berbeda dan \((v_{i-1}, v_i) \in E\) untuk setiap i = 1, …, k. Panjang jalur tersebut adalah k sisi, sedangkan jumlah simpul yang dilaluinya adalah k + 1 \citep{cormenIntroductionAlgorithms2009}. Simpul v disebut terjangkau dari simpul u apabila terdapat jalur berarah dari u menuju v. Keterjangkauan tersebut harus mengikuti arah sisi. Graf berarah disebut terhubung kuat (\emph{strongly connected}) apabila setiap pasangan simpul dapat saling menjangkau. Oleh karena itu, keterjangkauan seluruh simpul dari satu simpul awal s berbeda dengan keterhubungan kuat karena tidak mensyaratkan adanya jalur kembali menuju s atau jalur antarseluruh pasangan simpul \citep{robertsedgewickDirectedGraphs2020}.
+Pendekatan \emph{late fusion} dipilih karena lebih fleksibel untuk sistem yang memiliki model berbeda pada setiap modalitas. Jika model \emph{Speech-to-Text} perlu diganti, maka model deteksi ekspresi tidak perlu dilatih ulang. Jika model deteksi ekspresi diperbaiki, modul analisis sentimen tetap dapat digunakan. Fleksibilitas ini penting karena proyek akhir ini berfokus pada integrasi sistem dan penyajian hasil analisis, bukan pada pelatihan satu model multimodal tunggal.
 
-\emph{Directed Acyclic Graph} (DAG) merupakan graf berarah yang tidak memiliki siklus berarah. DAG mempunyai urutan topologis (\emph{topological ordering}), yaitu urutan linear simpul yang menempatkan u sebelum v untuk setiap sisi \((u,v) \in E\) \citep{robertsedgewickDirectedGraphs2020}. Sifat tidak bersiklus tidak dengan sendirinya menjamin bahwa seluruh simpul terjangkau dari satu simpul awal tertentu. Sebagai contoh, dua simpul tanpa sisi penghubung membentuk graf tanpa siklus, tetapi tidak saling terjangkau. Selain itu, DAG dengan lebih dari satu simpul tidak dapat terhubung kuat karena jalur dua arah antara simpul yang berbeda akan mengandung siklus berarah.
+\subsection{Sinkronisasi \emph{Timestamp} dan Struktur Data JSON}
 
-Gambar 2.3 memperlihatkan contoh DAG dengan beberapa percabangan dan penggabungan jalur. Arah setiap sisi menentukan hubungan penelusuran antarsimpul, sedangkan tidak adanya siklus berarah membedakannya dari graf berarah umum. Dalam pelapisan DAG, simpul dikelompokkan ke dalam lapisan dengan sisi yang mengarah dari lapisan berindeks lebih rendah menuju lapisan berindeks lebih tinggi (Schulze dkk., 2014). Misalkan \(L_0, L_1, \ldots, L_h\) merupakan lapisan yang saling lepas dan mencakup seluruh simpul, serta \(\ell(v)\) menyatakan indeks lapisan simpul v. Ketentuan arah sisi dapat dituliskan sebagai Persamaan (2.3).
+Sinkronisasi \emph{timestamp} merupakan proses menghubungkan data dari beberapa sumber berdasarkan waktu kejadian. Pada proyek akhir ini, data ekspresi wajah dan transkrip \emph{voice} disimpan dalam file JSON terpisah, tetapi menggunakan format \emph{timestamp} yang sama. Tujuannya adalah agar kedua data dapat digabungkan pada tahap analisis tanpa harus menyatukannya sejak awal proses perekaman.
 
-Persamaan (2.3) mengizinkan sisi menghubungkan lapisan yang tidak berurutan. Pelapisan disebut \emph{proper layering} apabila setiap sisi hanya menghubungkan dua lapisan berurutan (Schulze dkk., 2014). Kondisi yang lebih khusus tersebut dinyatakan dalam Persamaan (2.4).
+Dalam kajian multimodal \emph{fusion}, masalah sinkronisasi merupakan salah satu tantangan penting karena setiap modalitas dapat memiliki kecepatan pengambilan data, kualitas input, dan struktur data yang berbeda \citep{liMultimodalAlignmentFusion2024}. Penelitian mengenai multimodal \emph{fusion} pada data berkualitas rendah juga menunjukkan bahwa noise, missing data, data tidak seimbang, dan kualitas input yang berubah-ubah dapat memengaruhi keandalan hasil integrasi multimodal \citep{zhangMultimodalFusionLowQuality2024}. Oleh karena itu, penggunaan \emph{timestamp} dan struktur data yang konsisten diperlukan agar proses analisis dapat berjalan lebih terarah.
 
-Berdasarkan Persamaan (2.4), setiap sisi menaikkan indeks lapisan tepat satu. Oleh karena itu, setiap jalur yang ada dari simpul pada lapisan \(L_i\) menuju simpul pada lapisan \(L_j\) mempunyai panjang \(j-i\) sisi. Kesimpulan ini mengikuti penjumlahan kenaikan indeks sepanjang jalur. Jumlah alternatif jalur tetap dapat berbeda meskipun panjangnya sama. Dengan demikian, jumlah jalur, panjang jalur, dan keterjangkauan merupakan karakteristik yang perlu dibedakan ketika menganalisis struktur graf.
+Format JSON dipilih karena mudah dibaca, fleksibel, dan dapat digunakan oleh berbagai sistem. Emotion log dapat memuat waktu mulai, waktu selesai, label emosi, dan \emph{confidence}. \emph{Transcript} log dapat memuat waktu mulai, waktu selesai, teks hasil transkripsi, dan label sentimen. \emph{Synced} log dapat memuat gabungan ekspresi, transkrip, sentimen, dan interpretasi awal.
 
-\subsection{Flood Fill Algorithm berbasis DFS}
+\subsection{LLM untuk Laporan Naratif}
 
-\emph{Flood fill} adalah algoritma penelusuran yang menjangkau seluruh simpul yang dapat dicapai dari simpul awal, dan umum digunakan untuk validasi keterhubungan pada sistem PCG \citep{cormenIntroductionAlgorithms2009}. Pada penelitian ini, \emph{flood fill} diimplementasikan menggunakan \emph{Depth-First Search} (DFS) algoritma yang mengeksplorasi satu cabang sedalam mungkin sebelum \emph{backtrack} ke cabang berikutnya.
+LLM digunakan untuk menyajikan hasil analisis dalam bentuk laporan naratif. Data hasil deteksi ekspresi, transkrip \emph{voice}, hasil sentimen, dan \emph{timestamp} pada dasarnya masih berupa data teknis yang tidak selalu mudah dibaca oleh pengembang. LLM dapat digunakan untuk mengubah data terstruktur menjadi ringkasan naratif yang lebih koheren dan mudah dipahami.
 
-Mekanisme validasinya sederhana: setelah \emph{dungeon graph} selesai dibangun, DFS dijalankan dari \emph{start room}. Jika jumlah simpul yang berhasil dikunjungi sama dengan total simpul dalam graf, \emph{dungeon} dinyatakan \emph{fully connected} dan valid. Jika ada simpul yang tidak terjangkau, generasi diulang hingga \emph{dungeon} yang valid berhasil dihasilkan \citep{cormenIntroductionAlgorithms2009}.
+Kajian mengenai \emph{automatic text summarization} berbasis LLM menunjukkan bahwa LLM memiliki kemampuan generatif, \emph{in-context learning}, dan \emph{few-shot learning} yang mendukung pembuatan ringkasan dengan koherensi dan kefasihan yang lebih baik \citep{jinComprehensiveSurveyProcessOriented2024}. Dalam konteks \emph{game}, LLM juga telah digunakan untuk membangun arsitektur agen berbasis emosi melalui pendekatan \emph{chain-of-emotion}, yang menunjukkan potensi LLM dalam memproses dan menyimulasikan informasi afektif pada lingkungan permainan \citep{croissantAppraisalBasedChainofEmotionArchitecture2024}.
 
-\subsection{Expressive Range Analysis}\label{sec:expressive-range}
+Pada proyek akhir ini, LLM tidak digunakan untuk memodifikasi \emph{gameplay} dan tidak digunakan untuk mengambil keputusan \emph{real-time}. LLM hanya digunakan pada tahap akhir untuk menyusun laporan \emph{post-game} berdasarkan data yang telah disiapkan. Dengan demikian, LLM berfungsi sebagai modul penyajian hasil, bukan sebagai model utama untuk mendeteksi ekspresi, mentranskripsi \emph{voice}, atau menentukan sentimen.
 
-\emph{Expressive Range Analysis} merupakan pendekatan evaluasi yang digunakan untuk mengamati variasi keluaran yang dapat dihasilkan oleh suatu sistem \emph{procedural content generation}. Pendekatan ini mengevaluasi sekumpulan konten berdasarkan metrik kuantitatif tertentu yang dapat dihitung dari setiap hasil generasi. Nilai metrik tersebut kemudian digunakan untuk memetakan keluaran generator ke dalam suatu ruang metrik sehingga pola distribusi dan cakupan hasil generasi dapat diamati secara visual maupun kuantitatif \citep{hidayatAPPLICATIONPROCEDURALCONTENT2024}. Bazzaz dan Cooper menjelaskan bahwa \emph{expressive range} merepresentasikan ruang kemungkinan konten yang dapat dihasilkan oleh generator berdasarkan metrik yang dipilih.
+\subsection{SDLC Agile}
 
-Pemilihan metrik merupakan bagian penting dalam penerapan \emph{Expressive Range Analysis} karena karakteristik yang terlihat pada ruang evaluasi bergantung pada dimensi yang digunakan. Metrik perlu dipilih berdasarkan karakteristik konten yang ingin dianalisis dan tujuan evaluasi dari sistem generatif. Bazzaz dan Cooper menekankan bahwa pemilihan metrik yang relevan terhadap karakteristik konten yang diharapkan dapat menghasilkan evaluasi sistem PCG yang lebih informatif.
+LLM digunakan untuk menyajikan hasil analisis dalam bentuk laporan naratif. Data hasil deteksi ekspresi, transkrip \emph{voice}, hasil sentimen, dan \emph{timestamp} pada dasarnya masih berupa data teknis yang tidak selalu mudah dibaca oleh pengembang. LLM dapat digunakan untuk mengubah data terstruktur menjadi ringkasan naratif yang lebih koheren dan mudah dipahami.
 
-Hasil dari beberapa proses generasi dapat dipetakan berdasarkan nilai metrik tersebut untuk menunjukkan bagian ruang kemungkinan yang sering maupun jarang dihasilkan oleh generator. Dengan demikian, \emph{Expressive Range Analysis} tidak hanya digunakan untuk melihat perbedaan antarhasil generasi secara individual, tetapi juga untuk mengamati kecenderungan distribusi keluaran suatu generator dalam ruang karakteristik yang telah ditentukan \citep{hidayatAPPLICATIONPROCEDURALCONTENT2024}.
+Kajian mengenai \emph{automatic text summarization} berbasis LLM menunjukkan bahwa LLM memiliki kemampuan generatif, \emph{in-context learning}, dan \emph{few-shot learning} yang mendukung pembuatan ringkasan dengan koherensi dan kefasihan yang lebih baik \citep{jinComprehensiveSurveyProcessOriented2024}. Dalam konteks \emph{game}, LLM juga telah digunakan untuk membangun arsitektur agen berbasis emosi melalui pendekatan \emph{chain-of-emotion}, yang menunjukkan potensi LLM dalam memproses dan menyimulasikan informasi afektif pada lingkungan permainan \citep{croissantAppraisalBasedChainofEmotionArchitecture2024}.
 
-\subsection{Roguelite Genre}
-
-Roguelite merupakan \emph{Roguelite} adalah subgenre yang berkembang dari \emph{roguelike}, genre yang berasal dari game \emph{Rogue} (1980) karya Michael Toy dan Glenn Wichman. Pada 2008, International Roguelike Development Conference merumuskan Berlin Interpretation sebagai definisi formal \emph{roguelike}, mencakup tujuh kriteria utama: lingkungan yang di-\emph{generate} secara acak, \emph{permadeath}, berbasis giliran, \emph{non-modal}, kompleksitas sistem, mekanik \emph{hack and slash}, serta eksplorasi dan penemuan \citep{chenCyberDisciplineHow2023}.
-
-\emph{Roguelite} merupakan turunan modern \emph{roguelike} yang menerapkan kriteria Berlin Interpretation secara lebih fleksibel \citep{chenCyberDisciplineHow2023}. Dua karakteristik intinya adalah \emph{permadeath}, di mana kematian menghilangkan seluruh progres sesi, dan lingkungan yang di-\emph{generate} prosedural sehingga pemain tidak dapat menghafalkan tata letak level \citep{chenCyberDisciplineHow2023}. Kombinasi keduanya menjadikan \emph{replayability} sebagai nilai inti genre ini. Studi terhadap game \emph{roguelite} seperti \emph{Slay the Spire} menunjukkan bahwa struktur peta prosedural secara langsung memengaruhi pengalaman kognitif pemain, termasuk sejauh mana pemain dapat memprediksi konten yang akan ditemui \citep{bazzazAnalysisUncertaintyProcedural2025}.
-
-\subsection{Godot Engine dan GDScript}
-
-Beberapa \emph{Godot Engine} menyediakan tiga kelas dasar yang menjadi landasan arsitektur sistem PCG pada penelitian ini. Resource adalah unit \emph{data} yang dapat diserialisasi ke berkas .tres dan dikonfigurasi melalui \emph{Godot Inspector} tanpa kode tambahan, sehingga parameter sistem dapat diubah desainer tanpa menyentuh skrip \citep{Resource}. \emph{RefCounted} adalah basis objek dengan manajemen memori otomatis berbasis \emph{reference counting} objek dibuang otomatis begitu tidak ada referensi yang menunjuknya, cocok untuk objek sementara yang hanya perlu hidup selama satu proses berlangsung \citep{RefCounted}. \emph{Node} adalah unit dasar \emph{scene tree} Godot, yaitu struktur hierarkis yang merepresentasikan seluruh objek aktif saat \emph{runtime}  hanya objek yang perlu hadir secara aktif dalam \emph{scene tree} yang perlu meng-\emph{extend} kelas ini \citep{Node}.
-
-Untuk pemuatan \emph{resource}, Godot membedakan antara preload() yang memuat \emph{resource} saat kompilasi skrip, dan load() yang memuat \emph{resource} secara dinamis saat \emph{runtime} \citep{Resource}. Mekanisme load() memungkinkan pemuatan \emph{lazy} \emph{resource} hanya dimuat ke memori saat akan digunakan, bukan sekaligus di awal. Dari sisi bahasa skrip, \emph{GDScript} adalah bahasa dinamis bersintaks mirip \emph{Python} yang dikembangkan khusus untuk \emph{Godot}, sehingga akses terhadap \emph{node}, sinyal, dan \emph{resource} dapat dilakukan langsung tanpa \emph{overhead} konfigurasi tambahan \citep{GDScript}.
-
-\subsection{Model Pengembangan ADDIE}
-
-ADDIE merupakan model pengembangan yang terdiri atas lima tahapan, yaitu \emph{Analysis, Design, Development, Implementation}, dan \emph{Evaluation}. Model ini menyediakan kerangka kerja sistematis untuk menganalisis kebutuhan, merancang solusi, mengembangkan produk, menerapkan hasil pengembangan, serta melakukan evaluasi terhadap produk yang dihasilkan. Spatioti dkk. \citep{spatiotiComparativeStudyADDIE2022} menjelaskan bahwa ADDIE merupakan salah satu model instructional design yang digunakan untuk mengorganisasi proses pengembangan secara terstruktur.
-
-Penerapan ADDIE tidak terbatas pada pengembangan media pembelajaran, tetapi juga digunakan sebagai kerangka pengembangan game. Hidayatullah dkk. \citep{hidayatullahSystematicRPGDevelopment2024} menerapkan tahapan ADDIE dalam pengembangan game Adventure RPG menggunakan Godot Engine dan GDScript. Penelitian tersebut menunjukkan penerapan tahapan ADDIE dalam proses pengembangan game, mulai dari analisis kebutuhan hingga evaluasi produk.
+Pada proyek akhir ini, LLM tidak digunakan untuk memodifikasi \emph{gameplay} dan tidak digunakan untuk mengambil keputusan \emph{real-time}. LLM hanya digunakan pada tahap akhir untuk menyusun laporan \emph{post-game} berdasarkan data yang telah disiapkan. Dengan demikian, LLM berfungsi sebagai modul penyajian hasil, bukan sebagai model utama untuk mendeteksi ekspresi, mentranskripsi \emph{voice}, atau menentukan sentimen.
 
 \section{PENELITIAN TERKAIT}
 
-Beberapa penelitian sebelumnya telah membahas generasi level prosedural dari sudut pandang yang berbeda. Uraian berikut memetakan posisi masing-masing terhadap pendekatan yang diusulkan pada penelitian ini.
+Pada subbab ini dibahas beberapa penelitian terdahulu yang relevan dengan proyek akhir ini. Penelitian terkait dipilih berdasarkan kedekatannya dengan permasalahan yang diangkat, yaitu evaluasi respons afektif pemain, deteksi ekspresi wajah, \emph{Speech-to-Text}, analisis sentimen, multimodal \emph{emotion recognition}, LLM, dan metode pengembangan sistem. Pembahasan ini digunakan untuk menunjukkan posisi penelitian yang diusulkan dibandingkan penelitian sebelumnya.
 
-Harisa dan Tai \citep{bagusharisaPacingbasedProceduralDungeon2022} membangun \emph{dungeon} berbasis \emph{graph} dengan distribusi ruangan yang mengikuti kurva \emph{pacing} yang dirancang desainer. Fokusnya pada kontrol alur kesulitan, bukan variasi \emph{topologi} antar sesi dan tidak ada evaluasi metrik struktural maupun implementasi di \emph{Godot Engine}.
+\subsection{Affective Game Computing dan Game Analytics}
 
-Sfikas, Liapis, dan Yannakakis \citep{sfikasGeneralPurposeExpressiveAlgorithm2022} memisahkan aspek \emph{topologi} dan geometri level secara eksplisit dalam sistem generasi berbasis ruangan, menggunakan \emph{Design Specification} sebagai panduan sebelum penempatan geometris ditentukan. Pemisahan ini memiliki kesamaan konseptual dengan penelitian ini, meski arsitekturnya berbeda: penelitian tersebut menggunakan algoritma ekspresif generik, sedangkan penelitian ini menggunakan \emph{layered} DAG.
+Penelitian oleh Yannakakis dan Melhart membahas \emph{affective game computing} sebagai bidang yang mengkaji penerapan \emph{affective computing} dalam \emph{game}. Penelitian tersebut menjelaskan bahwa respons afektif pemain dapat dipahami melalui proses \emph{elicitation}, \emph{sensing}, \emph{detection}, dan \emph{adaptation} \citep{yannakakisAffectiveGameComputing2023}. Penelitian ini relevan karena proyek akhir yang diusulkan juga berfokus pada pengambilan dan pendeteksian data afektif pemain, meskipun tidak sampai pada adaptasi \emph{gameplay} secara \emph{real-time}. Penelitian oleh Su dkk. membahas klasifikasi \emph{game analytics} berdasarkan rantai nilai industri \emph{game}. Penelitian tersebut menjelaskan bahwa \emph{game player analytics} dapat digunakan untuk memahami perilaku pemain, pengalaman pemain, dan kebutuhan pengembangan \emph{game} \citep{suComprehensiveReviewClassification2021}. Penelitian ini relevan karena sistem yang diusulkan bertujuan memperkaya evaluasi \emph{playtesting} dengan data ekspresi dan \emph{voice}, bukan hanya data \emph{gameplay} teknis.
 
-De Seta dan Alviano \citep{setaApplicationASPProcedural} mengimplementasikan PCG berbasis \emph{Answer Set Programming} (ASP) di \emph{Godot Engine} untuk game \emph{roguelite}, dengan \emph{constraint solver} clingo yang menjamin keterjangkauan ruangan secara deklaratif. Dari seluruh penelitian yang ditinjau, ini satu-satunya yang menggunakan platform yang sama namun tidak membahas variasi \emph{topologi} antar sesi melalui metrik struktural graf.
+\subsection{Deteksi Ekspresi}
 
-Cooper dan Bazzaz \citep{cooperLiterallyUnplayableConstraintBased2024} meneliti generasi level yang tidak dapat diselesaikan menggunakan sistem berbasis \emph{constraint}. Arahnya berlawanan dengan penelitian ini, tapi justru itu yang membuat relevansinya jelas: penelitian tersebut menunjukkan bahwa kegagalan menjamin konektivitas menghasilkan \emph{dungeon} yang rusak secara \emph{gameplay}, dan ini memperkuat posisi validasi konektivitas otomatis sebagai komponen yang tidak bisa diabaikan.
+Penelitian oleh Kopalidis dkk. memberikan tinjauan komprehensif mengenai \emph{Facial Expression Recognition}, termasuk metode, dataset, model, dan tantangan dalam pengenalan ekspresi wajah \citep{kopalidisAdvancesFacialExpression2024}. Penelitian ini penting karena menjadi dasar teori mengenai keterbatasan FER, seperti pencahayaan, pose kepala, resolusi citra, dan \emph{identity bias}. Proyek akhir ini menggunakan FER sebagai salah satu modul utama untuk mencatat respons visual pemain.
 
-Cooper dan Bazzaz \citep{cooperSturgeonMKIVConstraintBasedLevel2024} mengembangkan Sturgeon-MKIV, sistem generasi level berbasis \emph{graph} dengan \emph{graph label rewrite rules} yang menghasilkan level dan simulasi \emph{playthrough} secara bersamaan untuk menjamin keterselesaian. Perbedaan utamanya ada di cara menjamin keterselesaian: Sturgeon-MKIV menggunakan \emph{constraint solver} yang jauh lebih berat, sedangkan penelitian ini menggunakan \emph{flood fill} DFS pasca-generasi yang lebih ringan dan cocok untuk \emph{runtime} game.
+Penelitian oleh Akbar dkk. mengusulkan arsitektur CNN sederhana untuk klasifikasi ekspresi wajah pada dataset kecil. Hasil penelitian menunjukkan bahwa arsitektur CNN sederhana tetap dapat memberikan performa yang baik untuk pengenalan ekspresi wajah \citep{akbarKlasifikasiEkspresiWajah2024}. Penelitian ini relevan karena proyek akhir ini tidak harus menggunakan model yang terlalu kompleks, selama model mampu menghasilkan log ekspresi yang dapat digunakan dalam \emph{pipeline} analitik.
 
-Bazzaz dan Cooper \citep{bazzazLevelGenerationConstrained2025} mengusulkan pembatasan ruang eksplorasi \emph{generator} menggunakan \emph{constraint} agar output terdistribusi lebih merata dalam ruang metrik. Keduanya menggunakan \emph{expressive range analysis}, bedanya penelitian tersebut memakai metrik untuk mengarahkan generasi, penelitian ini memakai metrik untuk mengevaluasi hasil.
+Penelitian oleh Edy membahas deteksi emosi dari ekspresi wajah menggunakan \emph{deep learning}. Penelitian ini menunjukkan bahwa \emph{deep learning} dapat digunakan untuk memprediksi emosi seseorang melalui citra wajah \citep{edyDeteksiEmosiDari2024}. Penelitian tersebut mendukung penggunaan model deteksi ekspresi sebagai sumber data visual dalam sistem yang diusulkan.
 
-Biemer dan Cooper \citep{biemerSolutionPathHeuristics2024} menggunakan metrik berbasis jalur solusi untuk memprediksi tingkat kesulitan dan \emph{enjoyment} segmen level \emph{roguelike} secara kuantitatif. Pendekatan kuantitatifnya relevan, meski metrik yang digunakan berbasis \emph{gameplay} berbeda dengan fokus penelitian ini pada metrik struktural \emph{graph topologi}.
+\subsection{\emph{Speech-to-Text} dan Analisis Sentimen}
 
-Berdasarkan penelitian terkait yang telah dikaji, penelitian ini memiliki fokus pada tiga aspek, yaitu penggunaan arsitektur \emph{layered DAG} untuk pembentukan topologi dungeon berbasis ruangan, penerapan validasi keterjangkauan menggunakan \emph{flood fill} berbasis DFS, serta evaluasi variasi topologi melalui metrik struktural graf. Ketiga aspek tersebut diimplementasikan menggunakan Godot Engine dan GDScript untuk mengkaji karakteristik keluaran sistem generasi dungeon.
+\emph{Speech-to-Text} merupakan proses mengubah sinyal suara menjadi teks. Teknologi ini termasuk dalam \emph{Automatic Speech Recognition} atau ASR. Dalam proyek akhir ini, \emph{Speech-to-Text} digunakan untuk mengubah \emph{voice} pemain selama sesi permainan menjadi transkrip teks. Transkrip tersebut kemudian digunakan sebagai data verbal untuk mendukung interpretasi hasil deteksi ekspresi wajah.
 
-% Nomor 2.3 mengikuti keterangan tabel di DOCX.
-\setcounter{table}{2}
+Salah satu model \emph{Speech-to-Text} yang relevan adalah Whisper, yaitu model pengenalan suara yang dilatih pada data \emph{voice} multilingual dan multitask dalam skala besar \citep{radfordRobustSpeechRecognition2023}. Whisper dapat digunakan untuk mentranskrip ucapan dalam berbagai bahasa, termasuk Bahasa Indonesia, meskipun kualitas hasil transkripsi tetap dipengaruhi oleh kondisi \emph{voice}, aksen, noise, dan kejelasan ucapan. Penelitian di Indonesia mengenai optimisasi Whisper untuk Bahasa Indonesia menunjukkan bahwa pengenalan suara berbahasa Indonesia masih memiliki tantangan, terutama pada nilai \emph{Word Error Rate} ketika model digunakan tanpa penyesuaian \citep{fathonyOptimisasiWhisperSpeechtoText2025}.
+
+Dalam sistem yang dikembangkan, \emph{voice} pemain dipotong menjadi segmen berdasarkan waktu tertentu. Setiap hasil transkripsi disimpan dengan \emph{timestamp} agar dapat disinkronkan dengan log ekspresi wajah. Dengan cara ini, komentar pemain pada rentang waktu tertentu dapat dikaitkan dengan ekspresi yang muncul pada waktu yang sama.
+
+\subsection{Multimodal \emph{Emotion Recognition} dan Multimodal \emph{Fusion}}
+
+Penelitian oleh Lian dkk. membahas multimodal \emph{emotion recognition} berbasis deep learning dengan modalitas speech, text, dan face \citep{lianSurveyDeepLearningBased2023}. Penelitian ini menjadi dasar bahwa pengenalan emosi dapat memanfaatkan lebih dari satu modalitas data. Proyek akhir ini menggunakan wajah, \emph{voice}, dan teks sebagai modalitas yang diproses dalam \emph{pipeline} terpisah.
+
+Penelitian oleh Pan dkk. mengembangkan pendekatan multimodal \emph{emotion recognition} berbasis ekspresi wajah, \emph{speech}, dan EEG \citep{panMultimodalEmotionRecognition2024}. Penelitian tersebut menunjukkan bahwa penggabungan beberapa modalitas dapat meningkatkan pemahaman terhadap kondisi emosi pengguna. Perbedaan utama dengan proyek akhir ini adalah sistem yang diusulkan tidak menggunakan EEG atau sensor fisiologis, melainkan membatasi modalitas pada ekspresi wajah dan \emph{voice} yang ditranskrip menjadi teks.
+
+Penelitian oleh Jiao dkk. membahas metode multimodal \emph{fusion} berbasis \emph{deep learning}, termasuk \emph{early fusion}, \emph{deep fusion}, \emph{late fusion}, dan \emph{hybrid fusion} \citep{jiaoComprehensiveSurveyDeep2024}. Penelitian ini relevan karena proyek akhir ini menggunakan pendekatan \emph{late fusion}, yaitu memproses setiap modalitas secara terpisah kemudian menggabungkan hasilnya pada tahap analisis. Pendekatan ini dipilih karena lebih sesuai untuk sistem yang menggunakan model deteksi ekspresi, model \emph{Speech-to-Text}, analisis sentimen, dan LLM sebagai modul terpisah.
+
+Penelitian oleh Li dan Tang membahas multimodal \emph{alignment} dan \emph{fusion}, termasuk tantangan penyelarasan data, kualitas input, dan perbedaan representasi antar modalitas \citep{liMultimodalAlignmentFusion2024}. Penelitian ini relevan dengan proyek akhir karena sistem yang diusulkan membutuhkan sinkronisasi \emph{timestamp} untuk menyelaraskan log ekspresi dan transkrip \emph{voice}. Penelitian oleh Zhang dkk. juga menekankan bahwa multimodal \emph{fusion} pada data berkualitas rendah memiliki tantangan seperti \emph{noise}, \emph{missing data}, dan perbedaan kualitas antar modalitas \citep{zhangMultimodalFusionLowQuality2024}.
+
+\subsection{LLM untuk Ringkasan Naratif dan Sistem Afektif}
+
+Penelitian oleh Jin dkk. membahas perkembangan automatic text summarization berbasis LLM. Penelitian tersebut menunjukkan bahwa LLM memiliki kemampuan untuk menghasilkan ringkasan yang lebih koheren melalui kemampuan generatif, \emph{in-context learning}, dan \emph{few-shot learning} \citep{jinComprehensiveSurveyProcessOriented2024}. Penelitian ini relevan karena proyek akhir ini menggunakan LLM untuk menyusun laporan naratif dari data JSON hasil sinkronisasi.
+
+Penelitian oleh Croissant dkk. membahas \emph{chain-of-emotion architecture} untuk affective language model \emph{game agents} \citep{croissantAppraisalBasedChainofEmotionArchitecture2024}. Penelitian tersebut menunjukkan bahwa LLM dapat digunakan dalam konteks afektif pada \emph{game}, terutama untuk memodelkan dan menyimulasikan respons emosi agen digital. Meskipun proyek akhir ini tidak membuat agen \emph{game} berbasis LLM, penelitian tersebut tetap relevan karena menunjukkan hubungan antara LLM, \emph{game}, dan informasi afektif.
+
+\subsection{Pengembangan Sistem dengan SDLC Agile}
+
+Penelitian oleh Khalid dkk. membahas manajemen proyek pengembangan \emph{game} menggunakan \emph{Agile Scrum} \citep{khalidManajemenProyekPengembangan2024}. Penelitian tersebut menunjukkan bahwa Agile Scrum sesuai untuk pengembangan \emph{game} karena fleksibel dan mendukung perubahan secara berkelanjutan. Proyek akhir ini menggunakan SDLC Agile karena sistem terdiri dari beberapa modul yang perlu diuji secara iteratif.
+
+Penelitian oleh Nurmasani dkk. membahas penerapan Scrum pada pengembangan sistem informasi pencatatan magang \citep{nurmasaniPenerapanMetodeScrum2024}. Penelitian tersebut menjelaskan tahapan Scrum seperti \emph{product backlog}, \emph{sprint planning}, \emph{daily scrum}, \emph{sprint review}, dan \emph{sprint retrospective}. Tahapan tersebut relevan untuk proyek akhir ini karena setiap modul, seperti deteksi ekspresi, \emph{Speech-to-Text}, analisis sentimen, sinkronisasi \emph{timestamp}, dan laporan LLM, dapat dikembangkan dalam \emph{sprint} yang berbeda.
+
 \begin{table}[H]
   \centering
   \small\singlespacing
   \setlength{\tabcolsep}{4pt}
   \renewcommand{\arraystretch}{1.2}
-  \begin{adjustwidth*}{-1.8cm}{-1.8cm}
-  \begin{tabularx}{\linewidth}{|Y{.87}|Y{1.40}|Y{.75}|Y{1.06}|Y{1.07}|Y{.85}|}
+  \caption{Perbandingan Penelitian}
+  \label{tab:perbandingan-penelitian}
+  \begin{tabularx}{\linewidth}{|Y{1.67}|Z{0.95}|Z{0.72}|Z{0.95}|Z{1.11}|Z{0.56}|Z{1.03}|}
     \hline
-    \rowcolor[HTML]{FFC000}
     \textbf{Peneliti} &
-    \textbf{Pendekatan/\allowbreak Algoritma} &
-    \textbf{Platform} &
-    \textbf{Validasi Konektivitas} &
-    \textbf{Evaluasi Kuantitatif} &
-    \textbf{Konteks} \\
+    \textbf{Ekspresi Wajah} &
+    \textbf{\emph{Voice}}\textbf{/\allowbreak{}STT} &
+    \textbf{Analisis Sentimen} &
+    \textbf{Multimodal/\allowbreak{}}\textbf{\emph{Fusion}} &
+    \textbf{LLM} &
+    \textbf{Konteks} \textbf{\emph{Game}} \textbf{/\allowbreak{} Post-}\textbf{\emph{Game}} \\
     \hline
-    Harisa \& Tai \citep{bagusharisaPacingbasedProceduralDungeon2022} &
-    \emph{Pacing-based graph generation}; ruangan disusun berdasarkan urutan \emph{pacing level} &
-    — &
-    Tidak eksplisit &
-    Ya (\emph{pacing metrics}) &
-    \emph{Dungeon roguelite} \\
+    Yannakakis \& Melhart (2023) &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{51} \\
     \hline
-    Sfikas et al. \citep{sfikasGeneralPurposeExpressiveAlgorithm2022} &
-    \emph{Expressive algorithm} berbasis \emph{room} dengan \emph{constraint stochastic} &
-    — &
-    Tidak &
-    Ya (\emph{expressive range}) &
-    \emph{Room-based environment} \\
+    Su dkk. (2021) &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{51} \\
     \hline
-    De Seta \& Alviano \citep{setaApplicationASPProcedural} &
-    \emph{Constraint-based generation (ASP/clingo);} penempatan ruangan pada grid 2D &
-    Godot Engine &
-    Ya (deklaratif via solver) &
-    Ya (skalabilitas waktu \& memori) &
-    \emph{Roguelite dungeon} \\
+    Kopalidis dkk. (2024) &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
     \hline
-    Bazzaz \& Cooper \citep{bazzazLevelGenerationConstrained2025} &
-    \emph{Constraint generation} dengan analisis \emph{expressive range} &
-    — &
-    Ya &
-    Ya (expressive range) &
-    \emph{Level generation} \\
+    Akbar dkk. (2024) &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
     \hline
-    Biemer \& Cooper \citep{biemerSolutionPathHeuristics2024} &
-    Solution \emph{path heuristics}; prediksi tingkat kesulitan dan \emph{enjoyment} level \emph{roguelike} &
-    — &
-    Tidak &
-    Ya (difficulty \& enjoyment) &
-    \emph{Roguelike segment} \\
+    Radford dkk. (2023) &
+    \ding{55} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
     \hline
-    \rowcolor[HTML]{DAE9F7}
-    \textbf{Penelitian ini} &
-    \textbf{\emph{Layered}} \textbf{DAG + flood fill DFS berbasis iteratif; validasi konektivitas dan metrik struktural} &
-    \textbf{\emph{Godot}} \textbf{\emph{Engine}} &
-    \textbf{Ya (flood fill DFS)} &
-    \textbf{Ya (expressive range ; FP, JP, RPJ, DTR)} &
-    \textbf{\emph{Roguelite dungeon}} \\
+    Fathony dkk. (2025) &
+    \ding{55} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Atmaja \& Sasou (2022) &
+    \ding{55} &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Suhendar dkk. (2025) &
+    \ding{55} &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Lian dkk. (2023) &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Pan dkk. (2024) &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Jiao dkk. (2024) &
+    \ding{55} &
+    \ding{55} &
+    \ding{51} &
+    \ding{51} &
+    \ding{55} &
+    \ding{55} \\
+    \hline
+    Jin dkk. (2024) &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{51} &
+    \ding{55} \\
+    \hline
+    Croissant dkk. (2024) &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{51} &
+    \ding{51} \\
+    \hline
+    Khalid dkk. (2024) &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{55} &
+    \ding{51} \\
+    \hline
+    Penelitian Diusulkan &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} &
+    \ding{51} \\
     \hline
   \end{tabularx}
-  \end{adjustwidth*}
-  \caption{Perbandingan Penelitian Terkait}
-  \label{tab:penelitian-terkait}
 \end{table}
+
+Berdasarkan penelitian-penelitian yang telah dikaji, dapat diketahui bahwa deteksi ekspresi wajah, \emph{Speech-to-Text}, analisis sentimen, multimodal \emph{emotion recognition}, multimodal \emph{fusion}, LLM, dan Agile Scrum telah banyak dibahas pada penelitian sebelumnya. Namun, penelitian-penelitian tersebut umumnya membahas komponen secara terpisah atau menggunakan konteks yang berbeda. Belum banyak penelitian yang secara khusus mengintegrasikan deteksi ekspresi wajah dan \emph{voice} berbasis \emph{Speech-to-Text} untuk menghasilkan analitik afektif pasca-bermain yang disajikan secara naratif menggunakan LLM. Oleh karena itu, proyek akhir ini menawarkan kebaruan berupa integrasi multimodal \emph{pipeline} dengan \emph{late fusion} berbasis \emph{timestamp} untuk menghubungkan ekspresi wajah, transkrip \emph{voice}, sentimen, dan laporan naratif dalam konteks evaluasi \emph{playtesting game}.

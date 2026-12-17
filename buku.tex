@@ -3,6 +3,7 @@
 \usepackage{tabularx}
 \usepackage{fvextra}
 \usepackage{iftex}
+\usepackage{pifont} % \ding{51} (centang) dan \ding{55} (silang) pada tabel
 
 \geometry{showframe=false}
 \iftutex
@@ -105,7 +106,8 @@
 \pagestyle{standard}
 \input{src/01-body/bab1}
 \input{src/01-body/bab2}
-\halamankosong{(halaman ini sengaja dikosongkan)}
 \input{src/01-body/bab3}
+% [6] tercantum di Daftar Pustaka docx tetapi tidak dirujuk di teks.
+\nocite{cahyaningtyasDeteksiEkspresiWajah2025}
 \bibliography{references}
 \end{document}

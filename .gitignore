@@ -22,7 +22,6 @@
 **/*.fls
 **/*.docx
 .idea
-references.bib
 buku.pdf
 
 # Emacs backup and auto-save files
@@ -31,3 +30,5 @@ buku.pdf
 .#*
 .dir-locals.el
 auto/
+# Hasil build latexmk
+build/

@@ -1,289 +1,587 @@
 \chapter{DESAIN SISTEM}
 
-Bab ini memaparkan desain sistem \emph{procedural room-based dungeon generation} berbasis \emph{layered Directed Acyclic Graph} (layered DAG) yang diimplementasikan pada Godot Engine 4.x menggunakan \emph{GDScript}. Sistem ini mencakup mekanisme validasi konektivitas berbasis \emph{flood fill} DFS untuk memastikan dungeon selalu dapat diselesaikan pemain, serta modul evaluasi menggunakan metrik struktural graf untuk mengukur variasi topologi secara kuantitatif.
-
 \section{DESKRIPSI SOLUSI}
 
-Proyek akhir ini mengimplementasikan sistem \emph{procedural room-based dungeon generation} yang merepresentasikan dungeon sebagai graf berarah berlapis, di mana setiap lapisan mewakili satu tahap progres permainan dan setiap simpul mewakili sebuah ruangan. Pendekatan lain yang umum digunakan seperti BSP, \emph{random room placement}, maupun graf linear cenderung menghasilkan topologi yang seragam atau sulit dikontrol desainer secara struktural. Layered DAG mengatasi keterbatasan itu dengan membentuk jalur paralel yang konvergen antarlapisan, menghasilkan variasi topologi lebih tinggi sementara arah progres permainan tetap terjaga.
+Solusi yang ditawarkan dalam proyek akhir ini adalah sistem \emph{post-game affective analytic} yang mengintegrasikan deteksi ekspresi wajah, \emph{voice} berbasis \emph{Speech-to-Text}, analisis sentimen, dan LLM untuk membantu evaluasi respons afektif pemain selama sesi permainan. Sistem ini menggunakan pendekatan multimodal \emph{pipeline}, yaitu setiap jenis data diproses melalui modul yang berbeda sebelum digabungkan pada tahap analisis. Data visual pemain diproses menggunakan model deteksi ekspresi wajah untuk menghasilkan label emosi, sedangkan data \emph{voice} diproses menggunakan model \emph{Speech-to-Text} untuk menghasilkan transkrip ucapan pemain. Transkrip tersebut kemudian dianalisis untuk mengetahui kecenderungan sentimen, lalu disinkronkan dengan data ekspresi berdasarkan \emph{timestamp} yang disimpan dalam file JSON terpisah. Melalui sinkronisasi ini, sistem dapat menghubungkan momen \emph{gameplay} dengan ekspresi, komentar, dan sentimen pemain secara lebih terstruktur. Selanjutnya, data hasil analisis diolah menggunakan LLM agar tidak hanya menghasilkan log teknis, tetapi juga laporan naratif yang lebih mudah dipahami oleh pengembang. Dengan demikian, solusi ini diharapkan dapat membantu proses \emph{playtesting} dengan menyediakan data evaluasi yang lebih kontekstual, terstruktur, dan berbasis data.
 
-\begin{table}[H]
-  \centering
-  \small\singlespacing
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.2}
-  \caption{Perbandingan pendekatan generasi dungeon}
-  \label{tab:pendekatan-dungeon}
-  \begin{tabularx}{\linewidth}{|Z{1.07}|Z{.85}|Z{.94}|Z{.98}|Z{1.16}|}
-    \hline
-    \rowcolor[HTML]{FFC000}
-    \textbf{Pendekatan} &
-    \textbf{Variasi} \textbf{\emph{Topologi}} &
-    \textbf{\emph{Kontrol}} \textbf{Struktural} &
-    \textbf{Jaminan Konektivitas} &
-    \textbf{Kompatibilitas Tipe Ruangan} \\
-    \hline
-    Binary Space Partitioning (BSP) &
-    Sedang &
-    Rendah &
-    Tinggi &
-    Terbatas \\
-    \hline
-    Random \emph{Room} Placement &
-    Tinggi &
-    Sangat Rendah &
-    Tidak Terjamin &
-    Sedang \\
-    \hline
-    Linear Graph &
-    Rendah &
-    Tinggi &
-    Terjamin &
-    Tinggi \\
-    \hline
-    \rowcolor[HTML]{E2EFDA}
-    \textbf{\emph{Layered}} \textbf{DAG (Usulan)} &
-    Tinggi &
-    Tinggi &
-    Terjamin &
-    Tinggi \\
-    \hline
-  \end{tabularx}
-\end{table}
+\section{PERANCANGAN SISTEM}
 
-\section{METODOLOGI PENGEMBANGAN SISTEM}
-
-Pengembangan sistem \emph{procedural room-based dungeon generation} pada penelitian ini dilaksanakan melalui lima tahap yang berurutan: analisis kebutuhan, perancangan arsitektur, pengembangan komponen, implementasi dalam proyek \emph{game}, dan evaluasi. Urutan ini bukan konvensi semata. Sistem PCG bersifat bergantung lapisan: representasi \emph{data} yang dipilih di awal menentukan bagaimana \emph{generator} bekerja, mekanisme validasi bergantung pada struktur graf yang disepakati, dan metrik evaluasi hanya bermakna jika rancangan sistem sudah jelas sebelum pengukuran dilakukan. Menetapkan kebutuhan dan rancangan secara eksplisit di awal membuat setiap keputusan teknikal dapat ditelusuri ke akar permasalahannya.
-
-\subsection{Analisis Kebutuhan Sistem Generasi Dungeon}
-
-Game yang dikembangkan adalah \emph{roguelite 2D top-down} dengan sistem \emph{party} maksimal tiga karakter. Karakter yang gugur hilang permanen untuk sesi tersebut; jika seluruh \emph{party} gugur, pemain kembali ke \emph{lobby} dan sesi berakhir. Permainan memiliki dua area. \emph{Lobby} adalah \emph{scene} statis di luar sistem PCG, tempat pemain mempersiapkan \emph{party} sebelum memasuki dungeon. Setiap kali pemain bertransisi ke dungeon, sistem membangun struktur baru secara prosedural dari awal.
-
-Dungeon direpresentasikan sebagai \emph{Directed Acyclic Graph} (DAG) berlapis, di mana setiap lapisan berisi satu atau lebih ruangan dan koneksi hanya terbentuk ke lapisan berikutnya. Pemain memulai dari lapisan pertama, memilih jalur yang tersedia di tiap transisi, dan berakhir di ruangan \emph{BOSS} pada lapisan terakhir. Variasi topologi antar sesi muncul dari perbedaan jumlah ruangan per lapisan dan pola koneksi yang terbentuk.
-
-Sistem menggunakan \emph{seed} nilai integer sebagai titik awal kalkulasi acak untuk mereproduksi hasil generasi. \emph{Seed} identik selalu menghasilkan dungeon yang sama; \emph{seed} bernilai 0 membuat sistem memilih \emph{seed} secara acak.
-
-Dungeon terdiri dari empat tipe ruangan berdasarkan fungsinya dalam alur permainan, sebagaimana ditampilkan pada Tabel~\ref{tab:tipe-ruangan}.
-
-\begin{table}[H]
-  \centering
-  \small\singlespacing
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|Z{.70}|Z{1.54}|Z{.76}|}
-    \hline
-    \rowcolor[HTML]{FFC000}
-    \textbf{Tipe Ruangan} &
-    \textbf{\emph{Fungsi}} &
-    Posisi dalam Graf \\
-    \hline
-    \textbf{\emph{BATTLE}} &
-    Ruangan pertempuran melawan musuh &
-    Lapisan awal hingga tengah \\
-    \hline
-    \textbf{\emph{SAFE}} &
-    Ruangan pemulihan \emph{HP}, \emph{sanity}, dan pengambilan \emph{loot} tanpa pertempuran &
-    Lapisan Tengah \\
-    \hline
-    \textbf{\emph{SHOP}} &
-    Ruangan interaksi non-tempur untuk pembelian atau penukaran \emph{resource} &
-    Lapisan Tengah \\
-    \hline
-    \textbf{\emph{BOSS}} &
-    Ruangan terminal berisi pertempuran akhir sesi &
-    Lapisan Akhir \\
-    \hline
-  \end{tabularx}
-  \caption{Tipe Ruangan dalam Sistem Generasi Dungeon}
-  \label{tab:tipe-ruangan}
-\end{table}
-
-\textbf{BATTLE} \emph{room} menempatkan dua hingga lima musuh dengan komposisi acak antara jenis Sunhead dan Moonhead; duplikasi jenis diperbolehkan. Pertempuran dimulai melalui interaksi langsung dengan musuh atau area \emph{encounter,} dan begitu seluruh musuh dikalahkan, pintu ruangan terbuka dan pemain dapat mengambil \emph{loot} atau membuka \emph{chest} yang tersedia. Dalam graf dungeon, tipe ini wajib menempati lapisan pertama sebagai \emph{entry} \emph{room} sekaligus mendominasi lapisan-lapisan tengah.
-
-\textbf{SAFE} \emph{room} menyediakan dua fasilitas: \emph{Recovery Object} yang memulihkan 30\% HP maksimal dan 25\% SP seluruh karakter aktif (hanya dapat digunakan satu kali per kunjungan), serta \emph{treasure} yang menghasilkan dua hingga tiga item acak. Kehadiran tipe ini dalam sistem generasi menyisipkan jeda pemulihan di antara lapisan pertempuran sehingga tekanan kesulitan tidak menanjak tanpa henti.
-
-\textbf{SHOP} \emph{room} menempatkan satu NPC \emph{merchant} dengan sembilan meja \emph{display}. Jumlah meja yang terisi dipilih secara acak antara lima sampai sembilan; setiap meja menampilkan satu unit item dan duplikasi antar unit diperbolehkan. Setelah satu item dibeli, meja tersebut langsung ditandai \emph{sold out} dan tidak dapat diinteraksi kembali pada sesi yang sama.
-
-\textbf{BOSS} \emph{room} adalah simpul terminal dungeon: satu per sesi, selalu berada di lapisan akhir, dan tidak memiliki \emph{outgoing edge} dalam representasi DAG. Strukturnya serupa BATTLE \emph{room}, yakni pintu terkunci saat pertempuran berlangsung dan terbuka setelah \emph{boss} dikalahkan. Perbedaannya terletak pada lawan yang dihadapi (\emph{Fallen Seraphim}), kualitas \emph{loot} yang lebih tinggi dari BATTLE \emph{room} biasa, dan portal keluar dungeon yang muncul sebagai penanda akhir sesi.
-
-Berdasarkan konteks game dan tipe ruangan di atas, sistem generasi dungeon harus memenuhi kebutuhan fungsional berikut:
-
-\begin{enumerate}
-  \item Sistem membangun dungeon graph layered DAG berdasarkan parameter konfigurasi
-  \item Sistem mengenali dan menetapkan empat tipe ruangan: BATTLE, SAFE, SHOP, dan \emph{BOSS}
-  \item Ruangan pertama setelah lobby wajib bertipe BATTLE
-  \item Setiap dungeon memiliki tepat satu simpul \emph{BOSS} sebagai terminal akhir
-  \item Sistem memvalidasi konektivitas secara otomatis untuk memastikan seluruh ruangan terjangkau dari titik masuk
-  \item Sistem menghitung empat metrik struktural  (FP, JP, RPJ, dan DTR) setelah setiap sesi generasi
-  \item Sistem mendukung \emph{seeded generation} untuk mereproduksi dungeon yang sama dari \emph{seed} identik
-\end{enumerate}
-
-\subsection{Perancangan Arsitektur Sistem PCG}
-
-Sistem PCG dirancang dalam arsitektur berlapis yang terdiri dari enam kelas utama, dikelompokkan ke dalam empat lapisan: konfigurasi, generasi, representasi, dan eksekusi. Pemisahan ini memastikan setiap kelas memiliki satu tanggung jawab yang jelas parameter sistem tidak bercampur dengan logika generasi, dan struktur data hasil generasi terpisah dari mekanisme pemuatan ruangan ke dalam \emph{scene tree}. Tabel~\ref{tab:kelas-pcg} merangkum kelas-kelas tersebut beserta lapisan dan perannya dalam sistem.
-
-\begin{table}[H]
-  \centering
-  \small\singlespacing
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.2}
-  \caption{Ringkasan Kelas pada Sistem PCG}
-  \label{tab:kelas-pcg}
-  \begin{tabularx}{\linewidth}{|Z{1.00}|Z{.79}|Z{.87}|Z{1.34}|}
-    \hline
-    \rowcolor[HTML]{FFC000}
-    \textbf{Kelas} &
-    \textbf{\emph{Extend}}\textbf{s} &
-    Lapisan &
-    Tanggung Jawab \\
-    \hline
-    \textbf{\emph{DungeonConfig}} &
-    \emph{Resource} &
-    Konfigurasi &
-    Menyimpan seluruh parameter sesi \emph{dungeon} \\
-    \hline
-    \textbf{\emph{RoomData}} &
-    \emph{Resource} &
-    Konfigurasi &
-    Menyimpan \emph{metadata} satu varian ruangan \\
-    \hline
-    \textbf{\emph{RoomPool}} &
-    \emph{RefCounted} &
-    Generasi &
-    Mengelola \emph{pool} \textbf{\emph{RoomData}} dan pemilihan berbobot \\
-    \hline
-    \textbf{\emph{DungeonGraph}} &
-    \emph{RefCounted} &
-    Representasi &
-    Menyimpan struktur graf \emph{dungeon} hasil generasi \\
-    \hline
-    \textbf{\emph{DungeonGenerator}} &
-    \emph{RefCounted} &
-    Generasi &
-    Menjalankan algoritma pembangunan \emph{layered} DAG \\
-    \hline
-    \textbf{\emph{DungeonRunner}} &
-    \emph{Node} &
-    Eksekusi &
-    Mengorkestrasikan generasi dan pemuatan \emph{scene} \\
-    \hline
-  \end{tabularx}
-\end{table}
-
-\textbf{\emph{DungeonConfig}} dirancang sebagai kelas berbasis Resource yang menyimpan seluruh parameter konfigurasi satu sesi dungeon. Dengan basis Resource, konfigurasi dapat disimpan sebagai \emph{file .tres} dan \emph{di-assign} melalui Godot \emph{Inspector} tanpa perubahan kode desainer cukup mengganti \emph{file} konfigurasi untuk mengubah perilaku generasi.
-
-\textbf{\emph{RoomData}} adalah kelas Resource yang menyimpan \emph{metadata} satu varian ruangan, mencakup tipe ruangan, referensi ke \emph{file scene}, batas koneksi keluar, dan bobot pemilihan. \emph{Scene} ruangan tidak dimuat saat konfigurasi dibaca, melainkan secara \emph{lazy} hanya saat ruangan akan ditampilkan, untuk menjaga efisiensi memori.
-
-\textbf{\emph{RoomPool}} dirancang sebagai kelas \emph{RefCounted} yang mengelola kumpulan \textbf{\emph{RoomData}} dan menyediakan pemilihan varian ruangan berbobot berdasarkan tipe yang dibutuhkan. Kelas ini hanya aktif selama proses generasi dan dibuang otomatis setelahnya.
-
-\textbf{\emph{DungeonGraph}} adalah kelas \emph{RefCounted} yang merepresentasikan struktur dungeon sebagai \emph{layered} DAG. Kelas ini menyimpan seluruh simpul ruangan beserta koneksi antar ruangan, dan menyediakan mekanisme validasi konektivitas untuk memastikan seluruh ruangan terjangkau dari titik masuk.
-
-\textbf{\emph{DungeonGenerator}} dirancang sebagai kelas \emph{RefCounted} yang bertanggung jawab membangun \textbf{\emph{DungeonGraph}} sesuai konfigurasi yang diberikan. Proses generasi dirancang menghasilkan \emph{topologi} yang bervariasi antar sesi sambil tetap menjamin validitas struktural graf sebelum dikembalikan ke sistem.
-
-\textbf{\emph{DungeonRunner}} adalah satu-satunya kelas yang meng-\emph{extend Node}, karena ia harus hadir dalam \emph{scene tree} sepanjang sesi dungeon. Kelas ini berperan sebagai \emph{orkestrator} menjalankan generasi, memuat \emph{scene} ruangan secara \emph{lazy}, dan mengekspos antarmuka perpindahan antar ruangan ke sistem luar.
-
-\subsection{Pengembangan Komponen dalam GDScript}
-
-Seluruh komponen sistem PCG dirancang untuk diimplementasikan menggunakan \emph{GDScript} di \emph{Godot Engine} 4 Pemilihan \emph{GDScript} didasarkan pada integrasinya yang erat dengan ekosistem Godot: kelas yang meng-\emph{extend} \emph{Resource} dapat langsung diserialisasi sebagai file .\emph{tres} dan dikonfigurasi melalui \emph{Godot Inspector} tanpa kode tambahan, sehingga varian ruangan baru dapat ditambahkan tanpa menyentuh logika \emph{generator} \citep{Resource}. Kelas yang meng-\emph{extend} \emph{RefCounted} mendapat manajemen memori otomatis berbasis \emph{reference counting} yang sesuai untuk objek sementara seperti \textbf{\emph{DungeonGenerator}} dan \textbf{\emph{RoomPool}} yang hanya hidup selama proses generasi berlangsung \citep{RefCounted}.
-
-Sistem generasi dungeon direncanakan menggunakan satu instansi \emph{RandomNumberGenerator} yang dikelola oleh \textbf{\emph{DungeonGenerator}}. Nilai \emph{seed} dikendalikan melalui parameter dungeon\_seed pada DungeonConfig, di mana nilai 0 menghasilkan struktur dungeon yang berbeda pada setiap proses generasi, sedangkan nilai selain 0 menghasilkan struktur yang konsisten sehingga dapat direproduksi untuk kebutuhan pengujian. Pemilihan ruangan lapisan tengah menggunakan metode \emph{weighted selection}, yaitu berdasarkan nilai \emph{weight} pada setiap \textbf{\emph{RoomData}} sehingga peluang terpilihnya ruangan bersifat proporsional terhadap bobot yang dimiliki. Adapun ruangan bertipe ENTRY dan BOSS dipilih secara langsung berdasarkan tipenya dan ditempatkan pada lapisan awal serta lapisan akhir dungeon.
-
-Koneksi antar lapisan direncanakan dibangun melalui prosedur \_wire\_layers() yang terdiri atas tiga tahap, yaitu menjamin setiap ruangan memiliki minimal satu koneksi masuk, memastikan setiap ruangan pada lapisan sebelumnya memiliki minimal satu koneksi keluar, serta menambahkan koneksi tambahan secara probabilistik untuk menciptakan variasi jalur. Setelah seluruh koneksi terbentuk, struktur dungeon divalidasi agar seluruh ruangan tetap saling terhubung tanpa menghasilkan ruangan yang terisolasi.
+Perancangan sistem dilakukan untuk menjelaskan alur kerja teknis dari solusi yang ditawarkan. Sistem dirancang sebagai \emph{pipeline} modular agar setiap proses dapat dikembangkan dan diuji secara terpisah. Modul utama pada sistem terdiri dari modul perekaman data, modul deteksi ekspresi wajah, modul \emph{Speech-to-Text}, modul analisis sentimen, modul sinkronisasi \emph{timestamp}, modul penyimpanan JSON, dan modul pembuatan laporan naratif menggunakan LLM.
 
 \begin{figure}[H]
   \centering
-  \begin{adjustwidth*}{-3.1cm}{-3.1cm}
-\centering
-\includegraphics[width=\linewidth]{assets/gambar/alur-generasi.png}
-\end{adjustwidth*}
-  \caption{Flowchart Generasi Dungeon}
-  \label{fig:alur-generasi}
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-diagram-high-level-sistem-post.png}
+  \caption{Diagram High-Level Sistem Post-Game Affective Analytic}
+  \label{fig:diagram-high-level-sistem-post}
 \end{figure}
 
-Gambar~\ref{fig:alur-generasi} menunjukkan alur konseptual proses generasi dungeon secara keseluruhan, mulai dari inisialisasi konfigurasi hingga graf dungeon siap digunakan.
+Gambar~\ref{fig:diagram-high-level-sistem-post} menunjukkan alur utama sistem yang dimulai dari sesi \emph{gameplay}. Selama pemain bermain, sistem merekam data wajah dan \emph{voice}. Data wajah diproses oleh model deteksi ekspresi untuk menghasilkan log emosi, sedangkan data \emph{voice} diproses oleh model \emph{Speech-to-Text} untuk menghasilkan transkrip ucapan pemain. Setelah transkrip diperoleh, sistem melakukan analisis sentimen untuk mengetahui kecenderungan respons verbal pemain. Hasil deteksi ekspresi, transkrip \emph{voice}, dan sentimen kemudian disinkronkan berdasarkan \emph{timestamp}. Data hasil sinkronisasi disimpan dalam format JSON dan digunakan sebagai input untuk LLM agar dapat menghasilkan laporan naratif pasca-bermain.
+
+\subsection{Metode Pengembangan Sistem}
+
+Metode pengembangan yang digunakan dalam proyek akhir ini adalah \emph{Software Development Life Cycle} atau SDLC dengan pendekatan Agile. Pendekatan ini dipilih karena sistem yang dikembangkan terdiri dari beberapa modul yang saling terhubung, sehingga proses pengembangan perlu dilakukan secara bertahap, fleksibel, dan iteratif. Setiap modul seperti deteksi ekspresi, \emph{Speech-to-Text}, analisis sentimen, sinkronisasi data, dan penyusunan laporan dengan LLM dapat dikembangkan dalam sprint berbeda, kemudian diuji dan diperbaiki sebelum diintegrasikan menjadi sistem utuh.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-diagram-metode-pengembangan-sdlc-agile.png}
+  \caption{Diagram Metode Pengembangan SDLC Agile}
+  \label{fig:diagram-metode-pengembangan-sdlc-agile}
+\end{figure}
+
+Gambar~\ref{fig:diagram-metode-pengembangan-sdlc-agile} menunjukkan tahapan SDLC Agile yang digunakan dalam pengembangan sistem. Tahapan dimulai dari analisis kebutuhan, perancangan sistem, implementasi, pengujian, dan evaluasi. Proses tersebut dilakukan secara berulang agar setiap modul dapat diperbaiki berdasarkan hasil pengujian. Dengan pendekatan ini, perubahan teknis seperti penggantian model \emph{Speech-to-Text}, penyesuaian struktur JSON, atau perbaikan \emph{prompt} LLM dapat dilakukan tanpa harus mengubah seluruh sistem dari awal.
+
+Tabel~\ref{tab:tahapan-sdlc-agile-pada-sistem} menjelaskan penerapan tahapan SDLC Agile pada proyek akhir ini.
 
 \begin{table}[H]
-  \caption{Pseudocode untuk Pemilihan Ruangan Berbobot}
-  \label{tab:pilih-ruangan}
-  \singlespacing
-  \begin{Verbatim}[frame=single,fontsize=\footnotesize,breaklines=true,mathescape=true]
-FUNGSI pilihRuanganBerbobot(pool)
-  MASUKAN  : pool — daftar ruangan beserta bobotnya
-  KELUARAN : satu ruangan yang dipilih secara berbobot, atau null jika pool kosong
-
-  JIKA pool kosong MAKA
-      KEMBALIKAN null
-  SELESAI JIKA
-
-  totalBobot ← 0
-  UNTUK setiap ruangan dalam pool
-      totalBobot ← totalBobot + ruangan.bobot
-  SELESAI UNTUK
-
-  nilaiAcak ← bilanganAcak(0, totalBobot)
-  bobotKumulatif ← 0
-
-
-  UNTUK setiap ruangan dalam pool
-      bobotKumulatif ← bobotKumulatif + ruangan.bobot
-
-      JIKA nilaiAcak $\leq$ bobotKumulatif MAKA
-          KEMBALIKAN ruangan
-      SELESAI JIKA
-  SELESAI UNTUK
-
-  // Fallback jika terjadi kesalahan presisi numerik
-  KEMBALIKAN ruangan terakhir dalam pool
-SELESAI FUNGSI
-  \end{Verbatim}
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Tahapan SDLC Agile pada Sistem}
+  \label{tab:tahapan-sdlc-agile-pada-sistem}
+  \begin{tabularx}{\linewidth}{|Y{0.70}|Y{1.30}|Y{1.00}|}
+    \hline
+    \textbf{Tahap} &
+    \textbf{Aktivitas} &
+    \textbf{Output} \\
+    \hline
+    Analisis Kebutuhan &
+    Menentukan kebutuhan data, model, input, output, dan batasan sistem &
+    Daftar kebutuhan fungsional dan non-fungsional \\
+    \hline
+    Perancangan Sistem &
+    Merancang arsitektur \emph{pipeline}, alur data, struktur JSON, dan integrasi LLM &
+    Diagram sistem dan rancangan data \\
+    \hline
+    Implementasi &
+    Mengembangkan modul deteksi ekspresi, \emph{Speech-to-Text}, sentimen, sinkronisasi, dan laporan &
+    Prototipe sistem per modul \\
+    \hline
+    Pengujian &
+    Menguji setiap modul dan alur sistem secara keseluruhan &
+    Hasil pengujian fungsional \\
+    \hline
+    Evaluasi dan Iterasi &
+    Memperbaiki modul berdasarkan hasil pengujian &
+    Sistem yang lebih stabil dan sesuai kebutuhan \\
+    \hline
+  \end{tabularx}
 \end{table}
 
-Setelah seluruh lapisan terbentuk dan koneksi antar lapisan terpasang, sistem direncanakan menjalankan validasi konektivitas menggunakan iterative DFS dengan \emph{stack} eksplisit. Penelusuran dimulai dari ruangan awal; jika jumlah ruangan yang dikunjungi sama dengan total ruangan dalam graf, dungeon dinyatakan valid jika tidak, sistem mencatat peringatan dan hasil generasi tetap dikembalikan.
+\subsection{Komponen Utama Sistem}
+
+Sistem dirancang dengan pendekatan modular agar setiap komponen memiliki fungsi yang jelas. Pendekatan ini memudahkan proses pengembangan, pengujian, dan perbaikan sistem. Tabel~\ref{tab:komponen-utama-sistem} menunjukkan komponen utama sistem beserta fungsinya.
 
 \begin{table}[H]
-  \caption{Pseudocode Validasi Konektivitas Penuh}
-  \label{tab:validasi-konektivitas}
-  \singlespacing
-  \begin{Verbatim}[frame=single,fontsize=\footnotesize,breaklines=true]
-FUNGSI validasiKonektivitas(ruanganAwal, semuaRuangan)
-  MASUKAN : ruanganAwal — simpul awal graf
-            semuaRuangan — seluruh simpul graf
-  KELUARAN: true jika seluruh simpul terjangkau,
-            false jika tidak
-
-  JIKA ruanganAwal = null ATAU semuaRuangan kosong MAKA
-      KEMBALIKAN false
-  SELESAI JIKA
-
-  dikunjungi ← himpunan kosong
-  tumpukan ← [ruanganAwal]
-
-  SELAMA tumpukan tidak kosong
-      ruangan ← keluarkan elemen teratas dari tumpukan
-
-      JIKA ruangan sudah ada di dikunjungi MAKA
-          LANJUTKAN
-      SELESAI JIKA
-
-      tambahkan ruangan ke dikunjungi
-
-      UNTUK setiap tetangga dari ruangan
-          JIKA tetangga belum dikunjungi MAKA
-              masukkan tetangga ke tumpukan
-          SELESAI JIKA
-      SELESAI UNTUK
-  SELESAI SELAMA
-
-  KEMBALIKAN jumlah(dikunjungi) = jumlah(semuaRuangan)
-SELESAI FUNGSI
-  \end{Verbatim}
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Komponen Utama Sistem}
+  \label{tab:komponen-utama-sistem}
+  \begin{tabularx}{\linewidth}{|Y{0.77}|Y{1.23}|}
+    \hline
+    \textbf{Komponen} &
+    \textbf{Fungsi} \\
+    \hline
+    \emph{Gameplay} Session &
+    Menjadi konteks utama tempat pemain melakukan sesi permainan \\
+    \hline
+    \emph{Face Capture} &
+    Merekam wajah pemain selama sesi permainan berlangsung \\
+    \hline
+    \emph{Voice Recorder} &
+    Merekam suara pemain selama sesi permainan berlangsung \\
+    \hline
+    Model Deteksi Ekspresi &
+    Mengklasifikasikan ekspresi wajah pemain menjadi label emosi \\
+    \hline
+    \emph{Speech-to-Text} &
+    Mengubah \emph{voice} pemain menjadi transkrip teks \\
+    \hline
+    \emph{Sentiment Analysis} &
+    Menganalisis kecenderungan sentimen dari transkrip \emph{voice} \\
+    \hline
+    \emph{Timestamp Synchronizer} &
+    Menyinkronkan log ekspresi dan log transkrip berdasarkan waktu \\
+    \hline
+    JSON \emph{Logger} &
+    Menyimpan hasil deteksi, transkrip, sentimen, dan sinkronisasi data \\
+    \hline
+    LLM \emph{Report Generator} &
+    Mengolah data JSON menjadi laporan naratif pasca-bermain \\
+    \hline
+    \emph{Post-Game Report} &
+    Menampilkan hasil akhir analisis dalam bentuk naratif yang mudah dipahami \\
+    \hline
+  \end{tabularx}
 \end{table}
 
-\subsection{Implementasi Sistem dalam Godot Engine 4.x}
+Berdasarkan komponen tersebut, sistem tidak bergantung pada satu model tunggal untuk memproses seluruh data. Model deteksi ekspresi digunakan untuk data visual, model \emph{Speech-to-Text} digunakan untuk \emph{voice}, analisis sentimen digunakan untuk teks, dan LLM digunakan untuk penyajian laporan. Hal ini membuat sistem lebih fleksibel karena setiap modul dapat diganti atau diperbaiki tanpa harus membangun ulang keseluruhan \emph{pipeline}.
 
-Sistem PCG diintegrasikan ke dalam proyek game melalui \textbf{\emph{DungeonRunner}} yang ditempatkan sebagai root \emph{node} pada \emph{scene} \emph{dungeon} \citep{Node}. Sebuah asset \textbf{\emph{DungeonConfig}} berformat .\emph{tres} di-\emph{assign} ke \textbf{\emph{DungeonRunner}} melalui \emph{Godot} \emph{Inspector,}, berisi seluruh parameter yang diperlukan untuk satu sesi \emph{dungeon}. Saat \emph{scene} \emph{dungeon} diaktifkan, proses generasi \textbf{\emph{DungeonGraph}} dijalankan sebelum ruangan pertama ditampilkan sehingga tidak ada jeda yang dirasakan pemain.
+\subsection{Teknologi yang Digunakan}
 
-Perpindahan antar ruangan dirancang tanpa pergantian \emph{scene} utama. Saat pemain memasuki \emph{Door}, go\_to\_\emph{room}() menjadi titik masuk perpindahan yang memuat \emph{scene} ruangan berikutnya secara \emph{lazy} dari \emph{scene}\_\emph{path}, menghapus ruangan sebelumnya, dan menginstansiasi ruangan baru. Seluruh proses penghubungan \emph{Door} ke graf dan penempatan pemain dijalankan sebagai bagian dari alur pemuatan ruangan tersebut.
+Sistem dikembangkan sebagai aplikasi web lokal berbasis Python. Seluruh proses inferensi model dijalankan secara lokal pada perangkat pengembang menggunakan ONNX \emph{Runtime}, sehingga rekaman wajah dan \emph{voice} pemain tidak perlu dikirim ke layanan pihak ketiga selama proses deteksi dan transkripsi. Tabel~\ref{tab:teknologi-yang-digunakan} menunjukkan teknologi yang digunakan pada setiap bagian sistem.
 
-\subsection{Evaluasi Sistem menggunakan Expressive Range Analysis}
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Teknologi yang Digunakan}
+  \label{tab:teknologi-yang-digunakan}
+  \begin{tabularx}{\linewidth}{|Y{0.62}|Y{0.98}|Y{1.4}|}
+    \hline
+    \textbf{Bagian} &
+    \textbf{Teknologi} &
+    \textbf{Fungsi} \\
+    \hline
+    Bahasa pemrograman &
+    Python 3 &
+    Bahasa utama untuk \emph{backend}, perekaman, dan inferensi model \\
+    \hline
+    \emph{Web framework} &
+    FastAPI dan Uvicorn &
+    Menyediakan \emph{endpoint} untuk kontrol kamera, perekaman, pemrosesan, \emph{streaming} video, dan \emph{dashboard} \\
+    \hline
+    Antarmuka (\emph{frontend}) &
+    HTML (Jinja2 \emph{template}), CSS, dan JavaScript &
+    Menampilkan halaman perekaman, deteksi langsung (\emph{live}), dan \emph{dashboard} hasil analisis \\
+    \hline
+    Perekaman dan pengolahan citra &
+    OpenCV dan NumPy &
+    Mengakses \emph{webcam}, merekam video, membaca \emph{frame}, serta melakukan \emph{preprocessing} citra \\
+    \hline
+    \emph{Runtime} inferensi &
+    ONNX \emph{Runtime} &
+    Menjalankan model dalam format ONNX pada CPU (atau GPU bila tersedia) \\
+    \hline
+    Model deteksi ekspresi &
+    \emph{Vision Transformer} (ViT) \texttt{vit-face-expression} &
+    Mengklasifikasikan \emph{frame} wajah berukuran $224\times224$ piksel ke dalam enam kelas emosi sesuai batasan masalah \\
+    \hline
+    \emph{Speech-to-Text} &
+    Whisper \emph{large-v3-turbo} (kuantisasi int8) melalui sherpa-onnx &
+    Mentranskripsi \emph{voice} pemain berbahasa Indonesia secara lokal \\
+    \hline
+    Pengolahan audio &
+    FFmpeg &
+    Mengekstrak audio dari rekaman dan mengonversinya ke format WAV 16 kHz \emph{mono} \\
+    \hline
+    Analisis sentimen &
+    IndoBERT &
+    Mengklasifikasikan transkrip menjadi sentimen positif, negatif, atau netral \\
+    \hline
+    Penyimpanan data &
+    JSON &
+    Menyimpan \emph{emotion} log, \emph{transcript} log, dan \emph{synced} log \\
+    \hline
+    Laporan naratif &
+    LLM melalui API &
+    Menyusun laporan naratif pasca-bermain dari \emph{synced} log \\
+    \hline
+  \end{tabularx}
+\end{table}
 
-Berdasarkan teori \emph{expressive range analysis} yang diuraikan pada Subbab~\ref{sec:expressive-range}, evaluasi variasi \emph{topologi} pada penelitian ini dilakukan dengan menjalankan \textbf{\emph{DungeonGenerator}} sebanyak N iterasi menggunakan \emph{seed} acak yang berbeda pada setiap iterasi. Keempat metrik struktural [ \textbf{FP, JP, RPJ, dan DTR} ] diekstrak secara otomatis dari \textbf{\emph{DungeonGraph}} yang dihasilkan setiap iterasi tanpa memerlukan simulasi \emph{gameplay} atau keterlibatan pemain.
+Pada model deteksi ekspresi, setiap \emph{frame} diubah ukurannya menjadi $224\times224$ piksel, dikonversi ke format RGB, lalu dinormalisasi dengan nilai \emph{mean} dan \emph{standard deviation} sebesar 0,5 sesuai konfigurasi \emph{preprocessing} model. Model awal memiliki tujuh label keluaran, sehingga probabilitas label \emph{disgust} diabaikan dan label akhir ditentukan dari nilai probabilitas tertinggi di antara enam kelas yang digunakan. Inferensi dilakukan setiap lima \emph{frame} untuk mengurangi beban komputasi, dan hasilnya disimpan sebagai segmen emosi berbasis waktu.
+
+Untuk modul \emph{Speech-to-Text}, beberapa model telah diuji secara lokal pada CPU, yaitu Whisper \emph{tiny}, \emph{base}, \emph{small}, \emph{large-v3-turbo}, dan wav2vec2-xlsr-indonesian. Pada pengujian ucapan berbahasa Indonesia, Whisper \emph{large-v3-turbo} dengan kuantisasi int8 memberikan hasil transkripsi terbaik dengan kecepatan sekitar 1,4 kali \emph{real-time} dan kebutuhan memori sekitar 2,1 GB. Whisper \emph{small} int8 lebih cepat, yaitu sekitar 2,2 kali \emph{real-time}, tetapi kualitas transkripsinya masih di bawah \emph{large-v3-turbo}. Oleh karena itu, model yang digunakan pada modul \emph{Speech-to-Text} adalah Whisper \emph{large-v3-turbo} int8 yang dijalankan melalui sherpa-onnx \citep{radfordRobustSpeechRecognition2023}. Karena kecepatan pemrosesannya lebih cepat daripada durasi audio, transkripsi seluruh rekaman sesi permainan dapat diselesaikan tanpa memerlukan GPU.
+
+\subsection{Rancangan Alur Data Sistem}
+
+Alur data sistem dimulai ketika sesi \emph{gameplay} berlangsung. Pada tahap ini, kamera merekam wajah pemain dan mikrofon merekam \emph{voice} pemain. Data wajah diproses menjadi \emph{emotion} log, sedangkan \emph{voice} diproses menjadi \emph{transcript} log. \emph{Transcript} log kemudian dianalisis untuk memperoleh label sentimen. Setelah semua data tersedia, sistem melakukan sinkronisasi berdasarkan \emph{timestamp}. Hasil sinkronisasi digunakan sebagai input untuk LLM agar laporan naratif dapat dibuat.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-flowchart-alur-data-sistem.png}
+  \caption{Flowchart Alur Data Sistem}
+  \label{fig:flowchart-alur-data-sistem}
+\end{figure}
+
+Gambar~\ref{fig:flowchart-alur-data-sistem} menunjukkan detail alur data sistem dari proses perekaman hingga pembuatan laporan. Alur ini menjelaskan bahwa ekspresi wajah dan \emph{voice} tidak langsung digabung sejak awal, melainkan diproses melalui jalur masing-masing terlebih dahulu. Penggabungan dilakukan pada tahap akhir melalui sinkronisasi \emph{timestamp}. Pendekatan ini disebut \emph{late fusion} karena hasil dari masing-masing modalitas digabung setelah setiap modul menghasilkan output.
+
+\subsection{Rancangan Modul Deteksi Ekspresi Wajah}
+
+Modul deteksi ekspresi wajah digunakan untuk mengenali ekspresi pemain selama sesi permainan. Input dari modul ini berupa frame wajah pemain yang diperoleh dari kamera. Pada tahap awal pengembangan, model yang digunakan adalah trpakov/vit-face-expression, yaitu model berbasis \emph{Vision Transformer} yang telah di-\emph{fine-tune} untuk tugas pengenalan ekspresi wajah. Model ini digunakan sebagai model awal karena sudah tersedia sebagai pretrained model dan dapat langsung digunakan untuk proses inferensi ekspresi wajah. Namun, penggunaan model ini tidak bersifat tetap. Model deteksi ekspresi dapat diubah, diganti, atau di-adjust pada tahap evaluasi apabila ditemukan model lain yang memiliki performa lebih sesuai terhadap kondisi pengujian, seperti pencahayaan, posisi wajah, kualitas kamera, atau karakteristik wajah peserta.
+
+Kategori ekspresi yang digunakan dalam proyek akhir ini dibatasi pada enam kelas, yaitu netral, senang, marah, sedih, takut, dan kaget. Karena model awal memiliki label emosi yang lebih banyak, maka dilakukan pemetaan label agar hasil prediksi sesuai dengan batasan penelitian. Label \emph{neutral} dipetakan menjadi netral, \emph{happy} menjadi senang, \emph{angry} menjadi marah, \emph{sad} menjadi sedih, \emph{fear} menjadi takut, dan \emph{surprise} menjadi kaget. Sementara itu, label \emph{disgust} berada di luar kelas target sehingga tidak digunakan sebagai hasil dalam log maupun laporan analisis. Dengan pendekatan ini, sistem tetap dapat memanfaatkan pretrained model pada tahap awal, tetapi masih memiliki fleksibilitas untuk penyesuaian model pada tahap pengujian.
+
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Pemetaan Label Model Deteksi Ekspresi}
+  \label{tab:pemetaan-label-model-deteksi-ekspresi}
+  \begin{tabularx}{\linewidth}{|Y{0.89}|Y{1.00}|Y{1.11}|}
+    \hline
+    \textbf{Label Model Awal} &
+    \textbf{Label yang Digunakan dalam Sistem} &
+    \textbf{Keterangan} \\
+    \hline
+    \emph{neutral} &
+    netral &
+    Digunakan \\
+    \hline
+    \emph{happy} &
+    senang &
+    Digunakan \\
+    \hline
+    \emph{angry} &
+    marah &
+    Digunakan \\
+    \hline
+    \emph{sad} &
+    sedih &
+    Digunakan \\
+    \hline
+    \emph{surprise} &
+    kaget &
+    Digunakan \\
+    \hline
+    \emph{fear} &
+    takut &
+    Digunakan \\
+    \hline
+    \emph{disgust} &
+    tidak digunakan &
+    Di luar batasan kelas emosi \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Hasil deteksi ekspresi disimpan dalam bentuk log yang memuat waktu mulai, waktu selesai, label emosi, dan nilai \emph{confidence} apabila tersedia. Nilai \emph{confidence} digunakan untuk melihat tingkat keyakinan model terhadap label emosi yang diprediksi. Data ekspresi wajah tidak digunakan untuk menyimpulkan kondisi psikologis pemain secara klinis, tetapi digunakan sebagai indikator respons afektif yang muncul selama sesi permainan.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-alur-modul-deteksi-ekspresi-wajah.png}
+  \caption{Alur Modul Deteksi Ekspresi Wajah}
+  \label{fig:alur-modul-deteksi-ekspresi-wajah}
+\end{figure}
+
+\subsection{Rancangan Modul Voice dan \emph{Speech-to-Text}}
+
+Modul \emph{voice} digunakan untuk merekam ucapan pemain selama sesi permainan. \emph{Voice} yang diperoleh kemudian diproses menggunakan model \emph{Speech-to-Text} agar dapat diubah menjadi transkrip teks. Transkrip ini berfungsi sebagai data verbal yang memberikan konteks tambahan terhadap hasil deteksi ekspresi wajah. Dengan adanya transkrip, sistem dapat mengetahui komentar spontan pemain seperti keluhan, kebingungan, rasa puas, atau reaksi terhadap kejadian tertentu dalam \emph{game}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-alur-modul-voice-dan-speech.png}
+  \caption{Alur Modul Voice dan Speech-to-Text}
+  \label{fig:alur-modul-voice-dan-speech}
+\end{figure}
+
+Hasil dari modul ini disimpan dalam bentuk \emph{transcript log}. Setiap transkrip memiliki \emph{timestamp} agar dapat disinkronkan dengan emotion log pada tahap analisis.
+
+\subsection{Rancangan Modul Analisis Sentimen}
+
+Modul analisis sentimen digunakan untuk membaca kecenderungan respons verbal pemain berdasarkan transkrip hasil \emph{Speech-to-Text}. Output dari modul ini berupa label sentimen, seperti positif, negatif, atau netral. Sentimen positif dapat menunjukkan bahwa pemain memberikan respons yang menyenangkan atau menerima suatu momen \emph{gameplay} secara baik. Sentimen negatif dapat menunjukkan keluhan, kebingungan, atau frustrasi. Sentimen netral menunjukkan komentar yang tidak memiliki kecenderungan emosional yang kuat.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-alur-modul-analisis-sentimen.png}
+  \caption{Alur Modul Analisis Sentimen}
+  \label{fig:alur-modul-analisis-sentimen}
+\end{figure}
+
+Modul ini menjadi penghubung antara data verbal pemain dan hasil deteksi ekspresi. Jika ekspresi wajah menunjukkan marah dan transkrip menunjukkan sentimen negatif pada rentang waktu yang sama, maka sistem dapat menandai momen tersebut sebagai bagian yang perlu dievaluasi lebih lanjut.
+
+\subsection{Rancangan Sinkronisasi \emph{Timestamp}}
+
+Sinkronisasi \emph{timestamp} digunakan untuk menghubungkan data ekspresi wajah dan data transkrip \emph{voice} berdasarkan waktu kejadian. Karena \emph{emotion log} dan \emph{transcript log} disimpan dalam file JSON terpisah, \emph{timestamp} menjadi kunci utama untuk menyatukan kedua data tersebut. Sinkronisasi dilakukan dengan membandingkan rentang waktu pada setiap data. Jika rentang waktu ekspresi dan transkrip saling beririsan, maka data tersebut digabungkan ke dalam \emph{synced} log.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-alur-sinkronisasi-timestamp.png}
+  \caption{Alur Sinkronisasi Timestamp}
+  \label{fig:alur-sinkronisasi-timestamp}
+\end{figure}
+
+Hasil dari proses sinkronisasi berisi gabungan data emosi, transkrip, sentimen, dan waktu kejadian. Data inilah yang digunakan sebagai input utama untuk pembuatan laporan naratif menggunakan LLM.
+
+\subsection{Rancangan Struktur Data}
+
+Struktur data dirancang menggunakan format JSON karena format ini mudah dibaca, fleksibel, dan dapat diproses oleh modul lain. Data dibagi menjadi tiga jenis utama, yaitu \emph{emotion log}, \emph{transcript log}, dan \emph{synced log}.
+
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Struktur Data Sistem}
+  \label{tab:struktur-data-sistem}
+  \begin{tabularx}{\linewidth}{|Y{0.71}|Y{1.00}|Y{1.29}|}
+    \hline
+    \textbf{Jenis Data} &
+    \textbf{Field} &
+    \textbf{Keterangan} \\
+    \hline
+    \emph{Emotion Log} &
+    \emph{start} &
+    Waktu mulai ekspresi terdeteksi \\
+    \hline
+    \emph{Emotion Log} &
+    \emph{end} &
+    Waktu selesai ekspresi terdeteksi \\
+    \hline
+    \emph{Emotion Log} &
+    \emph{emotion} &
+    Label emosi yang terdeteksi \\
+    \hline
+    \emph{Emotion Log} &
+    \emph{confidence} &
+    Nilai keyakinan model jika tersedia \\
+    \hline
+    \emph{Transcript Log} &
+    \emph{start} &
+    Waktu mulai ucapan pemain \\
+    \hline
+    \emph{Transcript Log} &
+    \emph{end} &
+    Waktu selesai ucapan pemain \\
+    \hline
+    \emph{Transcript Log} &
+    \emph{text} &
+    Hasil transkripsi ucapan pemain \\
+    \hline
+    \emph{Transcript Log} &
+    \emph{sentiment} &
+    Label sentimen dari transkrip \\
+    \hline
+    \emph{Synced Log} &
+    \emph{emotion} &
+    Emosi yang muncul pada rentang waktu tertentu \\
+    \hline
+    \emph{Synced Log} &
+    \emph{text} &
+    Transkrip ucapan yang muncul pada waktu yang sama \\
+    \hline
+    \emph{Synced Log} &
+    \emph{sentiment} &
+    Sentimen dari transkrip \\
+    \hline
+    \emph{Synced Log} &
+    \emph{interpretation} &
+    Interpretasi awal dari gabungan data \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Contoh \emph{emotion} log:
+
+\begin{Verbatim}[frame=single,fontsize=\small,breaklines]
+[
+    {
+        "start": "00:00",
+        "end": "00:03",
+        "emotion": "neutral",
+        "confidence": 0.82
+    },
+    {
+        "start": "00:04",
+        "end": "00:06",
+        "emotion": "surprise",
+        "confidence": 0.76
+    }
+]
+\end{Verbatim}
+
+Contoh \emph{transcript} log:
+
+\begin{Verbatim}[frame=single,fontsize=\small,breaklines]
+[
+{
+"start": "00:04",
+    "end": "00:06",
+    "text": "Wah kaget, tiba-tiba muncul.",
+    "sentiment": "positive"
+    },
+{
+"start": "00:10",
+    "end": "00:12",
+    "text": "Ini susah banget, aku bingung.",
+    "sentiment": "negative"
+    }
+]
+\end{Verbatim}
+
+Contoh \emph{synced} log:
+
+\begin{Verbatim}[frame=single,fontsize=\small,breaklines]
+[
+    {
+        "start": "00:10",
+        "end": "00:12",
+        "emotion": "angry",
+        "text": "Ini susah banget, aku bingung.",
+        "sentiment": "negative",
+        "interpretation": "Pemain menunjukkan indikasi frustrasi atau kebingungan pada bagian gameplay tersebut"
+    }
+]
+
+\end{Verbatim}
+
+Struktur data tersebut digunakan agar sistem memiliki format keluaran yang konsisten. Dengan format yang konsisten, data dapat diproses oleh LLM untuk menghasilkan laporan naratif tanpa perlu membaca keseluruhan rekaman secara manual.
+
+\subsection{Rancangan Modul LLM untuk Laporan Naratif}
+
+Modul LLM digunakan untuk mengubah data hasil sinkronisasi menjadi laporan naratif. Input dari modul ini berupa \emph{synced} log yang berisi \emph{timestamp}, emosi, transkrip, sentimen, dan interpretasi awal. Data tersebut dikirim ke LLM melalui API dengan \emph{prompt} yang telah dirancang agar output yang dihasilkan tetap berfokus pada evaluasi post-\emph{game}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-alur-pembuatan-laporan-naratif-menggunakan.png}
+  \caption{Alur Pembuatan Laporan Naratif Menggunakan LLM}
+  \label{fig:alur-pembuatan-laporan-naratif-menggunakan}
+\end{figure}
+
+Laporan naratif yang dihasilkan dapat berisi ringkasan emosi dominan, komentar penting pemain, momen dengan sentimen negatif, momen dengan respons positif, serta catatan evaluasi yang dapat digunakan oleh pengembang. LLM tidak digunakan untuk mengubah \emph{gameplay} secara \emph{real-time}, tetapi hanya untuk menyusun hasil analisis menjadi bentuk laporan yang lebih mudah dibaca.
+
+\section{VARIABEL DALAM PROYEK AKHIR}
+
+Variabel dalam proyek akhir ini digunakan untuk menentukan data apa saja yang dicatat, diproses, dan dianalisis oleh sistem. Variabel utama terdiri dari variabel waktu, ekspresi wajah, \emph{voice}, transkrip, sentimen, dan hasil laporan. Tabel~\ref{tab:variabel-dalam-proyek-akhir} menunjukkan variabel yang digunakan dalam sistem.
+
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Variabel dalam Proyek Akhir}
+  \label{tab:variabel-dalam-proyek-akhir}
+  \begin{tabularx}{\linewidth}{|Y{0.80}|Y{0.64}|Y{1.56}|}
+    \hline
+    \textbf{Variabel} &
+    \textbf{Jenis Data} &
+    \textbf{Keterangan} \\
+    \hline
+    \emph{Timestamp} &
+    Waktu &
+    Penanda waktu untuk sinkronisasi data \\
+    \hline
+    \emph{Emotion Label} &
+    Kategori &
+    Label emosi hasil deteksi ekspresi wajah \\
+    \hline
+    \emph{Emotion Confidence} &
+    Numerik &
+    Nilai keyakinan model terhadap label emosi \\
+    \hline
+    \emph{Voice Segment} &
+    \emph{Voice} &
+    Potongan \emph{voice} pemain berdasarkan waktu \\
+    \hline
+    \emph{Transcript Text} &
+    Teks &
+    Hasil \emph{Speech-to-Text} dari \emph{voice} pemain \\
+    \hline
+    \emph{Sentiment Label} &
+    Kategori &
+    Hasil analisis sentimen dari transkrip \\
+    \hline
+    \emph{Sentiment Score} &
+    Numerik &
+    Nilai keyakinan hasil analisis sentimen jika tersedia \\
+    \hline
+    \emph{Synced Data} &
+    JSON &
+    Gabungan ekspresi, transkrip, dan sentimen \\
+    \hline
+    \emph{Narrative Report} &
+    Teks &
+    Laporan hasil analisis yang dibuat menggunakan LLM \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Variabel-variabel tersebut digunakan untuk menjaga agar data yang dihasilkan tetap terukur dan dapat dianalisis. Fokus utama sistem bukan hanya pada deteksi label emosi, tetapi pada hubungan antara waktu kejadian, ekspresi pemain, komentar verbal, dan sentimen yang muncul selama sesi permainan.
+
+\section{TEKNIK PENGUMPULAN DATA}
+
+Pengumpulan data dilakukan selama sesi \emph{playtesting} berlangsung. Pemain menjalankan \emph{game} dalam kondisi pengujian yang telah ditentukan, sementara sistem merekam wajah dan \emph{voice} pemain. Data wajah digunakan untuk mendeteksi ekspresi, sedangkan data \emph{voice} digunakan untuk menghasilkan transkrip melalui \emph{Speech-to-Text}. Seluruh data diberi \emph{timestamp} agar dapat disinkronkan setelah sesi permainan selesai.
+
+Data yang dikumpulkan dalam proyek akhir ini meliputi:
+
+\begin{enumerate}
+  \item Rekaman wajah pemain selama sesi permainan.
+  \item Rekaman \emph{voice} pemain selama sesi permainan.
+  \item Hasil deteksi ekspresi wajah dalam bentuk emotion log.
+  \item Hasil transkripsi \emph{voice} dalam bentuk transcript log.
+  \item Hasil analisis sentimen dari transkrip \emph{voice}.
+  \item Hasil sinkronisasi data ekspresi dan transkrip berdasarkan \emph{timestamp}.
+  \item Laporan naratif yang dihasilkan oleh LLM.
+\end{enumerate}
+
+Pengumpulan data dilakukan dalam lingkungan yang cukup terkontrol agar kualitas input tetap stabil. Kamera diarahkan ke wajah pemain, pencahayaan dijaga agar wajah terlihat jelas, dan mikrofon digunakan untuk merekam suara pemain dengan gangguan seminimal mungkin. Hal ini diperlukan agar proses deteksi ekspresi dan \emph{Speech-to-Text} dapat menghasilkan data yang layak dianalisis.
+
+Gambar~\ref{fig:desain-sistem-deteksi-ekspresi-dan-audio} menunjukkan rancangan lingkungan pengumpulan data selama sesi \emph{playtesting}. Pemain memainkan \emph{game} di depan monitor, sementara kamera eksternal (\emph{webcam}) menangkap citra wajah pemain dan mikrofon merekam \emph{voice} pemain. Setelah sesi permainan selesai, data tersebut diolah sehingga menghasilkan analisis pasca-bermain berupa label ekspresi dan sentimen dari ucapan pemain.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{assets/gambar/pa-desain-sistem-deteksi-ekspresi-dan-audio.jpg}
+  \caption{Diagram Desain Sistem Deteksi Ekspresi dan Audio}
+  \label{fig:desain-sistem-deteksi-ekspresi-dan-audio}
+\end{figure}
+
+\section{TEKNIK ANALISIS DATA}
+
+Analisis data dilakukan setelah sesi permainan selesai. Tahap pertama adalah mengolah data wajah untuk memperoleh \emph{emotion log}. Tahap kedua adalah mengolah \emph{voice} menjadi transkrip menggunakan \emph{Speech-to-Text}. Tahap ketiga adalah melakukan analisis sentimen terhadap transkrip. Setelah itu, \emph{emotion log} dan \emph{transcript log} disinkronkan berdasarkan \emph{timestamp} untuk memperoleh \emph{synced log}.
+
+\emph{Synced log} digunakan untuk melihat hubungan antara ekspresi, ucapan, dan sentimen pemain pada rentang waktu tertentu. Jika ekspresi pemain menunjukkan emosi negatif dan transkrip juga memiliki sentimen negatif pada waktu yang sama, maka momen tersebut dapat ditandai sebagai bagian permainan yang perlu diperhatikan. Sebaliknya, jika ekspresi terkejut muncul bersamaan dengan transkrip bernada positif, maka momen tersebut dapat dianggap sebagai respons kejutan yang diterima dengan baik oleh pemain.
+
+Tahap terakhir adalah penyusunan laporan naratif menggunakan LLM. Data \emph{synced} log dimasukkan ke dalam \emph{prompt} yang telah dirancang agar LLM menghasilkan laporan yang berisi ringkasan respons pemain, momen penting, pola emosi, kecenderungan sentimen, dan catatan evaluasi. Analisis ini tidak bertujuan untuk memberikan diagnosis psikologis, melainkan untuk membantu pengembang memahami respons afektif pemain selama sesi permainan.
+
+\section{RANCANGAN PENGUJIAN SISTEM}
+
+Pengujian sistem dilakukan untuk memastikan bahwa setiap modul dapat berjalan sesuai rancangan. Pengujian dibagi menjadi pengujian unit, pengujian integrasi, dan pengujian sistem. Pengujian unit dilakukan pada setiap modul secara terpisah, seperti modul deteksi ekspresi, \emph{Speech-to-Text}, analisis sentimen, dan LLM. Pengujian integrasi dilakukan untuk memastikan data antar modul dapat mengalir dengan benar. Pengujian sistem dilakukan untuk memastikan seluruh \emph{pipeline} dapat menghasilkan laporan naratif dari sesi \emph{gameplay}.
+
+\begin{table}[H]
+  \centering
+  \small\singlespacing
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Rancangan Pengujian Sistem}
+  \label{tab:rancangan-pengujian-sistem}
+  \begin{tabularx}{\linewidth}{|Y{0.16}|Y{1.10}|Y{0.99}|Y{1.75}|}
+    \hline
+    \textbf{No} &
+    \textbf{Skenario Pengujian} &
+    \textbf{Input} &
+    \textbf{Hasil yang Diharapkan} \\
+    \hline
+    1 &
+    Pengujian deteksi ekspresi &
+    Frame wajah pemain &
+    Sistem menghasilkan label emosi dan \emph{timestamp} \\
+    \hline
+    2 &
+    Pengujian \emph{Speech-to-Text} &
+    Rekaman \emph{voice} pemain &
+    Sistem menghasilkan transkrip ucapan dengan \emph{timestamp} \\
+    \hline
+    3 &
+    Pengujian analisis sentimen &
+    Transkrip ucapan pemain &
+    Sistem menghasilkan label sentimen positif, negatif, atau netral \\
+    \hline
+    4 &
+    Pengujian sinkronisasi \emph{timestamp} &
+    \emph{Emotion log} dan \emph{transcript log} &
+    Sistem menghasilkan \emph{synced log} yang menggabungkan data berdasarkan waktu \\
+    \hline
+    5 &
+    Pengujian struktur JSON &
+    Data hasil deteksi dan transkripsi &
+    Sistem menyimpan data dalam format JSON yang konsisten \\
+    \hline
+    6 &
+    Pengujian laporan LLM &
+    \emph{Synced log} JSON &
+    Sistem menghasilkan laporan naratif \emph{post}-\emph{game} \\
+    \hline
+    7 &
+    Pengujian \emph{end-to-end} &
+    Sesi \emph{gameplay} lengkap &
+    Sistem menghasilkan \emph{emotion log}, \emph{transcript log}, \emph{synced log}, dan laporan naratif \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+Pengujian ini berfokus pada validasi fungsional sistem, yaitu memastikan bahwa setiap modul dapat menghasilkan output sesuai rancangan dan seluruh data dapat diproses hingga menjadi laporan naratif.
